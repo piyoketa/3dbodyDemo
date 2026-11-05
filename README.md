@@ -16,10 +16,25 @@ npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 
 ブラウザで **http://127.0.0.1:5173/** を開きます。
 
+### 表示モード
+
+ヘッダーの切り替えで2つのモードを排他的に表示します（初期は軽量GLB）。
+
+| モード | 内容 |
+| --- | --- |
+| 軽量GLB（試用） | 配布済みの軽量な全身筋肉＋皮膚ガイド。クリックまたは筋肉リストで部位を選び、「対象へ寄る」「対象のみ表示」で形状を確認できます。既存OBJは取得しません。 |
+| 既存OBJ（全身アトラス） | 従来の 403 ELEMENT 表示。系統・注目・説明用プリセットなど既存の操作が使えます。 |
+
+軽量GLBの出典・座標・部位ID対応・実測・制限は
+[軽量GLB試用仕様](Documents/SPEC/lightweight-preview.md) を参照してください。
+
 ### モデルデータとトラブル対処
 
-デモに必要な `public/atlas/catalog.json` と `public/models/atlas/` の OBJ は収録済みです。
+デモに必要な `public/atlas/catalog.json`、`public/models/atlas/` の OBJ、
+`public/models/preview-rsu/` の軽量GLBは収録済みです。
 通常の起動ではデータの再生成、API キーや環境変数の設定は不要です。初回読み込みには時間がかかる場合があります。
+
+軽量GLBを取得し直す場合だけ `npm run fetch:preview`（ハッシュ固定・任意）を使います。
 
 モデルの取得・配置・再生成、収録範囲、表示制御の詳細は [モデル管理仕様](Documents/SPEC/model-management.md) を参照してください。
 
@@ -33,6 +48,7 @@ npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 | 3Dレンダリング | Three.js |
 | 3D操作 | OrbitControls |
 | OBJ読み込み | OBJLoader |
+| GLB読み込み | GLTFLoader + MeshoptDecoder |
 | スタイリング | CSS |
 | パッケージ管理 | npm |
 | 解剖学3Dデータ | BodyParts3D 4.0 |
@@ -58,6 +74,7 @@ BodyParts3D, © The Database Center for Life Science licensed under CC Attributi
 ## 仕様資料
 
 - [モデル管理仕様](Documents/SPEC/model-management.md)
+- [軽量GLB試用仕様](Documents/SPEC/lightweight-preview.md)
 - [データ出典・ID対応](Documents/SPEC/data-sources.md)
 - [収録範囲](Documents/SPEC/atlas-coverage.md)
 - [説明用プリセットの根拠](Documents/SPEC/explanation-presets.md)
@@ -84,6 +101,7 @@ Node.js v24.19.0 / npm 11.17.0 で動作確認。
 
 ```bash
 npm install           # 依存導入
+npm run fetch:preview # 軽量GLB試用モデルの取得（収録済み。上流更新時のみ任意で実行）
 npm run prepare:atlas # カタログと公開モデルの再生成（元データ変更時のみ。通常の起動では不要）
 npm run dev           # 開発サーバー（http://localhost:5173/）
 npm run build         # vue-tsc の型検査 + vite build

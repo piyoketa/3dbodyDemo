@@ -8,6 +8,7 @@
     "build": "vue-tsc -b && vite build",
     "preview": "vite preview",
     "prepare:atlas": "node scripts/prepare-atlas.mjs",
+    "fetch:preview": "node scripts/fetch-preview-models.mjs",
     "test": "vitest run",
     "test:watch": "vitest"
   },

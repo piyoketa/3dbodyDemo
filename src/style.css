@@ -77,6 +77,18 @@ a {
   min-height: 0;
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.mode-switch {
+  display: flex;
+  gap: 6px;
+}
+
 .viewer-pane {
   position: relative;
   min-height: 0;

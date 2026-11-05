@@ -3,6 +3,8 @@ import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowR
 import AnatomyViewer from './components/AnatomyViewer.vue'
 import AtlasControls from './components/AtlasControls.vue'
 import StructureBrowser from './components/StructureBrowser.vue'
+import LightweightPreview from './components/LightweightPreview.vue'
+import LightweightPanel from './components/LightweightPanel.vue'
 import {
   DATA_SOURCE,
   SYSTEM_LABELS,
@@ -12,9 +14,14 @@ import {
 } from './lib/anatomyModels'
 import { createDefaultDisplayState, type DisplayState } from './lib/displayState'
 import type { ViewerSelection, ViewerStatus } from './lib/createAnatomyViewer'
+import type { PreviewSelection, PreviewStatus } from './lib/createLightweightPreview'
+import { PREVIEW_PARTS_URL, parsePreviewManifest, type PreviewManifest } from './lib/lightweightParts'
 import type { ViewDirection } from './lib/anatomicalDirections'
 import { EXPLANATION_PRESET, type PresetStage } from './data/explanationPresets'
 
+type ViewMode = 'glb' | 'obj'
+
+const viewMode = ref<ViewMode>('glb')
 const catalog = shallowRef<AtlasCatalog | null>(null)
 const catalogError = ref('')
 const status = ref<ViewerStatus | null>(null)
@@ -23,6 +30,16 @@ const notice = ref('')
 const viewerRef = ref<InstanceType<typeof AnatomyViewer> | null>(null)
 const displayState = reactive<DisplayState>(createDefaultDisplayState())
 const activePresetStageIds = ref<string[]>([])
+
+const previewManifest = shallowRef<PreviewManifest | null>(null)
+const previewManifestError = ref('')
+const previewManifestLoading = ref(false)
+const previewStatus = ref<PreviewStatus | null>(null)
+const previewSelection = ref<PreviewSelection | null>(null)
+const previewRef = ref<InstanceType<typeof LightweightPreview> | null>(null)
+const skinVisible = ref(true)
+const skinOpacity = ref(0.08)
+const isolatedLabel = ref<number | null>(null)
 
 const abortController = new AbortController()
 let noticeTimer = 0
@@ -75,6 +92,10 @@ const catalogSummary = computed(() => {
 })
 
 onMounted(async () => {
+  await Promise.allSettled([loadCatalog(), loadPreviewManifest()])
+})
+
+async function loadCatalog(): Promise<void> {
   try {
     catalog.value = await loadAtlasCatalog(abortController.signal)
   } catch (error) {
@@ -82,7 +103,84 @@ onMounted(async () => {
     catalogError.value =
       error instanceof Error ? error.message : 'カタログの読み込みに失敗しました。'
   }
-})
+}
+
+async function loadPreviewManifest(): Promise<void> {
+  if (previewManifestLoading.value) return
+  previewManifestLoading.value = true
+  previewManifestError.value = ''
+  try {
+    const response = await fetch(`${import.meta.env.BASE_URL}${PREVIEW_PARTS_URL}`, {
+      signal: abortController.signal,
+    })
+    if (!response.ok) {
+      throw new Error(`部位メタデータを取得できませんでした（HTTP ${response.status}）`)
+    }
+    previewManifest.value = parsePreviewManifest(await response.json())
+  } catch (error) {
+    if (abortController.signal.aborted) return
+    previewManifestError.value =
+      error instanceof Error ? error.message : '部位メタデータを読み込めませんでした。'
+  } finally {
+    previewManifestLoading.value = false
+  }
+}
+
+function setViewMode(mode: ViewMode): void {
+  if (viewMode.value === mode) return
+  viewMode.value = mode
+  // v-if でビューアを破棄するため、モードごとの選択と単独表示は初期値へ戻す。
+  if (mode === 'glb') {
+    previewSelection.value = null
+    previewStatus.value = null
+    isolatedLabel.value = null
+    if (!previewManifest.value) void loadPreviewManifest()
+  } else {
+    selection.value = null
+    displayState.selectedElementId = null
+  }
+}
+
+function handlePreviewStatus(next: PreviewStatus): void {
+  previewStatus.value = next
+}
+
+function handlePreviewSelection(next: PreviewSelection | null): void {
+  previewSelection.value = next
+  isolatedLabel.value = next?.isolated ? next.part.label : null
+}
+
+function selectPreviewPart(label: number | null): void {
+  previewRef.value?.selectPart(label)
+}
+
+function isolatePreviewPart(label: number | null): void {
+  previewRef.value?.setIsolated(label)
+}
+
+function fitPreviewPart(label: number): void {
+  previewRef.value?.fitPart(label)
+}
+
+function fitPreviewAll(): void {
+  previewRef.value?.fitAll({ direction: 'current', animate: true })
+}
+
+function changePreviewView(direction: ViewDirection): void {
+  previewRef.value?.setViewDirection(direction)
+}
+
+function retryPreviewLayer(layer: 'muscles' | 'skin'): void {
+  previewRef.value?.retryLayer(layer)
+}
+
+function setSkinVisible(value: boolean): void {
+  skinVisible.value = value
+}
+
+function setSkinOpacity(value: number): void {
+  skinOpacity.value = value
+}
 
 onBeforeUnmount(() => {
   abortController.abort()
@@ -212,42 +310,136 @@ function isStageActive(stageId: string): boolean {
           Vue 3 + Three.js による筋肉・骨格・神経の閲覧（MVP-1 / 説明用表示）
         </p>
       </div>
-      <a class="source-link" :href="DATA_SOURCE.downloadUrl" target="_blank" rel="noopener noreferrer">
-        データ提供: BodyParts3D
-      </a>
+      <div class="header-actions">
+        <div class="mode-switch" role="group" aria-label="表示方式">
+          <button
+            type="button"
+            class="chip-button"
+            :aria-pressed="viewMode === 'glb'"
+            @click="setViewMode('glb')"
+          >
+            軽量GLB（試用）
+          </button>
+          <button
+            type="button"
+            class="chip-button"
+            :aria-pressed="viewMode === 'obj'"
+            @click="setViewMode('obj')"
+          >
+            既存OBJ（全身アトラス）
+          </button>
+        </div>
+        <a
+          class="source-link"
+          :href="DATA_SOURCE.downloadUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          データ提供: BodyParts3D
+        </a>
+      </div>
     </header>
 
     <main class="app-main">
       <section class="viewer-pane">
-        <AnatomyViewer
-          v-if="catalog"
-          ref="viewerRef"
-          :catalog="catalog"
-          :display-state="displayState"
-          @status-change="handleStatusChange"
-          @selection-change="handleSelectionChange"
-          @notice="showNotice"
-        />
-        <p v-if="!catalog && !catalogError" class="viewer-overlay" role="status">
-          カタログを読み込み中…
-        </p>
-        <p v-else-if="catalogError" class="viewer-overlay viewer-overlay--error" role="alert">
-          {{ catalogError }}
-        </p>
+        <template v-if="viewMode === 'glb'">
+          <LightweightPreview
+            v-if="previewManifest"
+            ref="previewRef"
+            :manifest="previewManifest"
+            :skin-visible="skinVisible"
+            :skin-opacity="skinOpacity"
+            @status-change="handlePreviewStatus"
+            @selection-change="handlePreviewSelection"
+            @notice="showNotice"
+          />
+          <p v-if="!previewManifest && !previewManifestError" class="viewer-overlay" role="status">
+            軽量GLBの部位メタデータを読み込み中…
+          </p>
+          <div v-else-if="previewManifestError" class="viewer-overlay viewer-overlay--error" role="alert">
+            <p>{{ previewManifestError }}</p>
+            <div class="button-row">
+              <button type="button" class="action-button" @click="loadPreviewManifest">再試行</button>
+              <button type="button" class="action-button" @click="setViewMode('obj')">
+                既存OBJで表示
+              </button>
+            </div>
+          </div>
+          <p
+            v-else-if="previewStatus && previewStatus.layers.muscles.state !== 'ready'"
+            class="viewer-badge"
+          >
+            筋肉モデルを読み込み中…
+          </p>
+          <p v-if="notice" class="viewer-toast" role="status">{{ notice }}</p>
+        </template>
 
-        <p v-if="catalog && progress && progress.loaded < progress.total" class="viewer-badge">
-          読み込み中 {{ progress.loaded }} / {{ progress.total }}
-        </p>
-        <p v-if="notice" class="viewer-toast" role="status">{{ notice }}</p>
+        <template v-else>
+          <AnatomyViewer
+            v-if="catalog"
+            ref="viewerRef"
+            :catalog="catalog"
+            :display-state="displayState"
+            @status-change="handleStatusChange"
+            @selection-change="handleSelectionChange"
+            @notice="showNotice"
+          />
+          <p v-if="!catalog && !catalogError" class="viewer-overlay" role="status">
+            カタログを読み込み中…
+          </p>
+          <p v-else-if="catalogError" class="viewer-overlay viewer-overlay--error" role="alert">
+            {{ catalogError }}
+          </p>
 
-        <div v-if="catalog && allSystemsOff" class="viewer-overlay viewer-overlay--empty">
-          <p>表示中の系統がありません。</p>
-          <button type="button" class="action-button" @click="resetDisplay">初期設定に戻す</button>
-        </div>
+          <p v-if="catalog && progress && progress.loaded < progress.total" class="viewer-badge">
+            読み込み中 {{ progress.loaded }} / {{ progress.total }}
+          </p>
+          <p v-if="notice" class="viewer-toast" role="status">{{ notice }}</p>
+
+          <div v-if="catalog && allSystemsOff" class="viewer-overlay viewer-overlay--empty">
+            <p>表示中の系統がありません。</p>
+            <button type="button" class="action-button" @click="resetDisplay">初期設定に戻す</button>
+          </div>
+        </template>
       </section>
 
       <aside class="panel">
-        <section class="panel-block">
+        <LightweightPanel
+          v-if="viewMode === 'glb' && previewManifest"
+          :manifest="previewManifest"
+          :catalog="catalog"
+          :status="previewStatus"
+          :selection="previewSelection"
+          :skin-visible="skinVisible"
+          :skin-opacity="skinOpacity"
+          @update:skin-visible="setSkinVisible"
+          @update:skin-opacity="setSkinOpacity"
+          @select-part="selectPreviewPart"
+          @isolate-part="isolatePreviewPart"
+          @fit-part="fitPreviewPart"
+          @fit-all="fitPreviewAll"
+          @view="changePreviewView"
+          @retry-layer="retryPreviewLayer"
+          @switch-mode="setViewMode"
+        />
+        <section v-else-if="viewMode === 'glb'" class="panel-block">
+          <h2>状態</h2>
+          <template v-if="previewManifestError">
+            <p class="note note--warning">{{ previewManifestError }}</p>
+            <div class="button-row">
+              <button type="button" class="action-button" @click="loadPreviewManifest">再試行</button>
+              <button type="button" class="action-button" @click="setViewMode('obj')">
+                既存OBJで表示
+              </button>
+            </div>
+          </template>
+          <p v-else class="note">
+            軽量GLBの部位メタデータを読み込んでいます。読み込めない場合は既存OBJへ切り替えてください。
+          </p>
+        </section>
+
+        <template v-else>
+          <section class="panel-block">
           <h2>状態</h2>
           <p class="status-line" :data-status="phase">
             <span class="status-dot" aria-hidden="true"></span>{{ phaseLabel }}
@@ -386,6 +578,7 @@ function isStageActive(stageId: string): boolean {
           </p>
           <p v-if="focusCount > 0" class="muted">注目中の概念: {{ focusCount }} 件</p>
         </section>
+        </template>
       </aside>
     </main>
   </div>

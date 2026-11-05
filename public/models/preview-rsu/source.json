@@ -1,0 +1,34 @@
+{
+  "site": "Robotic Spine Universe",
+  "page": "https://roboticspineuniverse.com/data",
+  "methods": "https://roboticspineuniverse.com/methods",
+  "retrievedAt": "2026-11-05",
+  "modelCredit": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+  "modelLicence": "CC BY 4.0 International (https://creativecommons.org/licenses/by/4.0/)",
+  "processing": "配布者が BodyParts3D 4.0 の各パーツを simplified（誤差上限つき）し、レイヤーごとに結合したメッシュに頂点の部位ラベルを付与したもの。",
+  "siteNotice": "配布サイトの本文・画像などのコンテンツは CC BY-NC-SA 4.0。本アプリはモデルデータのみをローカルに取得して表示し、本文・画像は取り込まない。",
+  "assets": [
+    {
+      "name": "muscles.m.glb",
+      "url": "https://roboticspineuniverse.com/assets/fullbody/muscles.m.glb",
+      "bytes": 4269804,
+      "sha256": "94a3106e7bb132c7887f28fa65cb11ea37c7a4d1c3569d21267f300c1abf067f",
+      "status": "cached"
+    },
+    {
+      "name": "skin.m.glb",
+      "url": "https://roboticspineuniverse.com/assets/fullbody/skin.m.glb",
+      "bytes": 320896,
+      "sha256": "8e03ddeb28f6f0810502768536393b3971101b620c67f9218dc4c7923440b5d6",
+      "status": "cached"
+    },
+    {
+      "name": "parts.json",
+      "url": "https://roboticspineuniverse.com/assets/fullbody/parts.json",
+      "bytes": 588837,
+      "sha256": "af17c54c3badedc34632c4680fe46393993ea0a6707eac4033470e24e41ab356",
+      "status": "cached"
+    }
+  ],
+  "note": "ファイルは固定URL・固定ハッシュで取得する。取得日・ハッシュ・バイト数はこの記録の値であり、アプリ実行時に上流へは接続しない。"
+}
