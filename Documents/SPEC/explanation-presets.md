@@ -1,7 +1,5 @@
 # 説明用プリセットの根拠
 
-作成日：2026-11-03  
-対応TODO：F01〜F09  
 対象データ：BodyParts3D 4.0 / `isa_BP3D_4.0_obj_99.zip`（ポリゴン99%削減版）
 
 このファイルは `src/data/explanationPresets.ts` に定義した表示例の、実 ID・根拠・品質・未特定事項を記録する。
@@ -33,18 +31,18 @@ ID は `isa_parts_list.txt`（概念ID・表現ID・英語名）と `isa_element
 ### ② 左臀部
 
 - **根拠**：FMA22329 `left gluteus maximus` は `gluteus maximus`（FMA22314）の左右対の片側で、ELEMENT を 1 つ持つ。
-- **初期表示例として選定**：施術者が指した筋は未特定。`docs` と UI の両方にその旨を表示している。
+- **初期表示例として選定**：施術者が指した筋は未特定。本仕様と UI の両方にその旨を表示している。
 - **代替候補**：左中殿筋 FMA22331（FJ1419M）。UI から追加できる。
 
 ### ③ 左外側ハムストリングス
 
 - **根拠**：FMA45889 と FMA45892 は IS-A 上 `head of muscle organ`（FMA85453）配下の左右対概念で、それぞれ ELEMENT を 1 つ持つ。
 - **長頭のみで全体と表示しない**：`src/data/explanationPresets.ts` は長頭と短頭の両方を注目集合に入れる。長頭 FMA45888（右）/ FMA45889（左）だけを大腿二頭筋全体として扱わない。
-- **未収録**：坐骨神経など同領域の神経は BodyParts3D 4.0 に収録されていない（`docs/atlas-coverage.md` 参照）。
+- **未収録**：坐骨神経など同領域の神経は BodyParts3D 4.0 に収録されていない（`Documents/SPEC/atlas-coverage.md` 参照）。
 
 ## 3. データ品質
 
-- 99%削減版のメッシュで、上記 6 概念は正面・背面・左背面のいずれでも面として判読できることをブラウザで確認した（`docs/screenshots/mvp1/05-desktop-preset-all-stages.png`）。
+- 99%削減版のメッシュで、上記 6 概念は正面・背面・左背面のいずれでも面として判読できることをブラウザで確認した（2026-11-03 時点の確認）。
 - 大殿筋（FJ1418M）は殻状の破綻が見られなかったため、公式の別解像度データへの差し替えは行っていない。
 - 高解像度データが必要になった場合の手順：
   1. 公式配布物から同一 ELEMENT ID の高解像度 OBJ を取得する。
@@ -53,7 +51,7 @@ ID は `isa_parts_list.txt`（概念ID・表現ID・英語名）と `isa_element
 
 ## 4. プリセット適用時の状態
 
-`applyPresetStages()`（[App.vue](../src/App.vue)）が次をまとめて設定する。
+`applyPresetStages()`（[App.vue](../../src/App.vue)）が次をまとめて設定する。
 
 1. 注目集合 = 対象概念の集合和（親子重複は集合で吸収）
 2. 筋肉 ON / 骨格 OFF / 神経 OFF

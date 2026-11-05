@@ -12,7 +12,7 @@
  * 出力:
  *   - public/atlas/catalog.json
  *   - public/models/atlas/<ELEMENT ID>.obj
- *   - docs/atlas-coverage.md
+ *   - Documents/SPEC/atlas-coverage.md
  *
  * 参照先が欠落した場合や形状が不正な場合は非ゼロ終了する。
  */
@@ -26,7 +26,7 @@ const args = parseArgs(process.argv.slice(2))
 const dataRoot = path.resolve(cwd, args['data-root'] ?? 'data/raw')
 const curationDir = path.resolve(cwd, args.curation ?? 'data/curation')
 const publicDir = path.resolve(cwd, args.out ?? 'public')
-const docsDir = path.resolve(cwd, args.docs ?? 'docs')
+const docsDir = path.resolve(cwd, args.docs ?? 'Documents/SPEC')
 const modelOutputDir = path.join(publicDir, 'models', 'atlas')
 const catalogPath = path.join(publicDir, 'atlas', 'catalog.json')
 
@@ -881,7 +881,7 @@ function renderCoverageDoc(input) {
   lines.push('```powershell')
   lines.push('npm run prepare:atlas')
   lines.push('# 入力位置を変える場合')
-  lines.push('npm run prepare:atlas -- --data-root data/raw --curation data/curation --out public --docs docs')
+  lines.push('npm run prepare:atlas -- --data-root data/raw --curation data/curation --out public --docs Documents/SPEC')
   lines.push('```')
   lines.push('')
   lines.push('同一入力からは同一のカタログが生成される（生成日時と入力ハッシュ以外は安定ソート）。')

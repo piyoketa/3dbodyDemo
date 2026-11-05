@@ -1,7 +1,7 @@
-# データ出典・ID対応・ライセンス記録
+# データ出典・ID対応
 
 記録日：2026-11-03（Asia/Tokyo）  
-対象：`public/models/sample.obj`（BodyParts3D MVP-0 の表示用モデル）
+対象：`public/atlas/catalog.json` と `public/models/atlas/`
 
 このアプリが配信する 3D モデルは、BodyParts3D 公式アーカイブから取得した実データを無加工でコピーしたものである。ダミー形状への置き換えは行っていない。
 
@@ -33,42 +33,10 @@ ZIP の展開結果：2,234 個の OBJ ファイル、合計 479,605,380 バイ�
 - `isa_parts_list.txt` の列：`concept id` / `representation id` / `en` / `kanji` / `kana`。
 - `isa_element_parts.txt` の列：`concept id` / `name` / `element file id`。
 
-## 2. 選定したモデル
+## 2. ID対応
 
-ZIP 内の OBJ を容量・頂点・面で比較し、単一 ELEMENT で構成され、ブラウザでの視認性が高いものを選んだ（初回検討では大殿筋 FJ1418M を試したが、99% 削減版では面の欠落が多く殻のように見えたため、二頭筋長頭を採用した）。
-
-| 項目 | 内容 |
-|---|---|
-| 元ファイル（ZIP内） | `FJ1395M.obj`（ZIP直下） |
-| 公開先 | `public/models/sample.obj` |
-| 加工 | なし（バイト単位でコピー。SHA-256 が元ファイルと一致） |
-| サイズ | 338,042 バイト |
-| SHA-256 | `F9B7A8BC5DB9FF1C7A6DC25FB15CDAC175C96D4A52EC9304709DFF5468E8A11B` |
-| 頂点数 / 面数 | 2,837 頂点 / 5,110 三角形（`vn` は頂点単位で同梱、`vt` なし、`g grp1` / `usemtl mtl1` の1グループ） |
-| 元座標の範囲 | X: 48.69〜126.64 / Y: -72.19〜-18.31 / Z: 327.90〜764.75（mm スケール、Z が体軸方向） |
-
-### ID 対応（公式表の実データより）
-
-`isa_element_parts.txt` の該当行：
-
-| concept id | name | element file id |
-|---|---|---|
-| FMA45889 | long head of left biceps femoris | **FJ1395M** |
-| FMA45888 | long head of right biceps femoris | FJ1395 |
-| FMA45887 | long head of biceps femoris | FJ1395, FJ1395M |
-
-`isa_parts_list.txt` の該当行：
-
-| concept id | representation id | en | kanji | kana |
-|---|---|---|---|---|
-| FMA45889 | BP8331 | long head of left biceps femoris | （英語名の繰り返し。日本語名なし） | 同左 |
-| FMA45887 | BP8332 | long head of biceps femoris | 大腿二頭筋の長頭 | だいたいにとうきんのちょうとう |
-
-したがって:
-
-- 表示対象の ELEMENT `FJ1395M` は、概念 `FMA45889`（3D表現 `BP8331`）/「long head of left biceps femoris」に対応する。左右の区別は公式表の記載によるもので、形状から目視判断したものではない。
-- 親概念 `FMA45887`（`BP8332`）は左右2つの ELEMENT（`FJ1395` / `FJ1395M`）で構成される。そのため 1つの ELEMENT を「大腿二頭筋の長頭 全体」とは表示しない。
-- 日本語名「大腿二頭筋の長頭」は親概念 `FMA45887` の公式和名であり、`FMA45889` 自身の公式和名は提供されていない。UI ではこの根拠を併記している（`src/lib/anatomyModels.ts`）。
+概念ID（FMA）・表現ID（BP）・ELEMENT ID（OBJファイル名）は別の識別子として扱う。
+`isa_parts_list.txt` と `isa_element_parts.txt` で対応を確認し、概念から複数の ELEMENT への展開や共有を保持する。片側や筋頭だけを筋全体として表示しない。
 
 ## 3. 座標系とアプリ側の扱い
 
@@ -90,7 +58,7 @@ ZIP 内の OBJ を容量・頂点・面で比較し、単一 ELEMENT で構成�
 
 ### 注意（既知の表記差異）
 
-ZIP 内の各 OBJ ファイル先頭には、2013 年リリース時点の次のコメントが埋め込まれている（今回コピーした `sample.obj` にもそのまま残している）。
+ZIP 内の各 OBJ ファイル先頭には、2013 年リリース時点の次のコメントが埋め込まれている。
 
 ```text
 # The license for this database is specified in the Creative Commons Attribution-Share Alike 2.1 Japan. If you use data from this database, please be sure attribute this database as follows: "BodyParts3D, (c)  The Database Center for Life Science licensed under CC Attribution-Share Alike 2.1 Japan".
@@ -101,15 +69,15 @@ ZIP 内の各 OBJ ファイル先頭には、2013 年リリース時点の次の
 
 本アプリは、配布元が現在提示している条件（CC BY 4.0）とクレジットを画面に表示する。データファイルのヘッダーコメントは改変していない。ライセンス条件の解釈が重要な用途で使う場合は、DBCLS の現行表記を再確認すること。
 
-アプリ本体のソースコードのライセンスはこのデータのライセンスとは別であり、本 MVP-0 では未設定である。
+アプリ本体のソースコードのライセンスは、このデータのライセンスとは別に扱う。
 
 ---
 
-## 6. MVP-1（全身アトラス）のデータ追加
+## 5. 全身アトラスのデータ構成
 
-2026-11-03 に、MVP-0 の単一モデルから全身アトラスへ拡張した。追加で取得・生成したデータは次のとおり。
+取得・生成するデータは次のとおり。
 
-### 6.1 追加取得した公式ファイル
+### 5.1 追加取得した公式ファイル
 
 | ファイル | 取得元 | サイズ | 用途 |
 | --- | --- | ---: | --- |
@@ -120,13 +88,13 @@ ZIP 内の各 OBJ ファイル先頭には、2013 年リリース時点の次の
 - `isa_parts_list_ja.txt` の SHA-256 は既存 `data/raw/isa_parts_list.txt` と一致（`E5F32398B916E259B88B8AABADAC347FE4E0D6BCB2B6535A45EC66B5E60B32B5`）。同じ内容を別名で保持しているだけである。
 - ダウンロードページの README（2025-02-27 更新）に記載されたファイル名・列定義と一致することを確認した。
 
-### 6.2 生成物
+### 5.2 生成物
 
 | 出力 | 内容 |
 | --- | --- |
 | `public/atlas/catalog.json` | 606 概念・632 ELEMENT のカタログ（約 697 KB）。生成日時・入力ハッシュ・集計・出典を含む |
 | `public/models/atlas/<ELEMENT ID>.obj` | 632 ファイル・206.5 MB。`isa_BP3D_4.0_obj_99.zip` の内容を無加工でコピー |
-| `docs/atlas-coverage.md` | 系統×領域×左右の概念数、表層／深層、整合検査、既知欠落、入力ハッシュ |
+| `Documents/SPEC/atlas-coverage.md` | 系統×領域×左右の概念数、表層／深層、整合検査、既知欠落、入力ハッシュ |
 
 生成コマンドは `npm run prepare:atlas`（`scripts/prepare-atlas.mjs`）。
 
@@ -134,7 +102,7 @@ ZIP 内の各 OBJ ファイル先頭には、2013 年リリース時点の次の
 - 公開対象は筋肉・骨格・神経の 3 系統に属する ELEMENT のみ。raw 全体（2,234 ELEMENT / 479.6 MB）は public へコピーしない。
 - 同じ ELEMENT を複数概念が共有する場合も、公開ファイルは 1 つだけ。
 
-### 6.3 分類の根拠（公式データに無い情報）
+### 5.3 分類の根拠（公式データに無い情報）
 
 | 情報 | 出典 | 補足 |
 | --- | --- | --- |
@@ -147,7 +115,7 @@ ZIP 内の各 OBJ ファイル先頭には、2013 年リリース時点の次の
 日本語名は公式 `isa_parts_list.txt` の漢字列を優先し、無い場合は左右対の基底概念の漢字に「左／右」を付加した（`classification.name` に根拠を記録）。
 どちらも無い概念は英語名で表示する。
 
-### 6.4 ライセンス表記
+### 5.4 ライセンス表記
 
-MVP-0 と同じく、配布元の現行表記（CC BY 4.0）とクレジットを画面とカタログに記録している。
+配布元の現行表記（CC BY 4.0）とクレジットを画面とカタログに記録している。
 OBJ ファイル先頭の 2013 年時点コメントは改変していない。

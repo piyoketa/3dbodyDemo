@@ -103,7 +103,7 @@ OBJ 入力ディレクトリ：`data/raw/extracted/isa_BP3D_4.0_obj_99`
 ```powershell
 npm run prepare:atlas
 # 入力位置を変える場合
-npm run prepare:atlas -- --data-root data/raw --curation data/curation --out public --docs docs
+npm run prepare:atlas -- --data-root data/raw --curation data/curation --out public --docs Documents/SPEC
 ```
 
 同一入力からは同一のカタログが生成される（生成日時と入力ハッシュ以外は安定ソート）。

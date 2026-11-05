@@ -4,7 +4,7 @@
  * 施術者から聞いた関連の「仮説」を順に確認するための表示例であり、
  * 因果関係や痛みの診断を確定するものではない。
  * conceptIds は BodyParts3D 公式データで存在を確認した FMA ID のみを記載する。
- * 内訳・出典・品質は docs/explanation-presets.md を参照。
+ * 内訳・出典・品質は Documents/SPEC/explanation-presets.md を参照。
  */
 import type { ViewDirection } from '../lib/anatomicalDirections'
 

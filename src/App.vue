@@ -375,7 +375,7 @@ function isStageActive(stageId: string): boolean {
           <h2>クレジット</h2>
           <p>{{ DATA_SOURCE.credit }}</p>
           <p class="muted">
-            使用データ: {{ DATA_SOURCE.archive }} / 収録範囲と欠落は docs/atlas-coverage.md を参照。
+            使用データ: {{ DATA_SOURCE.archive }} / 収録範囲と欠落は Documents/SPEC/atlas-coverage.md を参照。
           </p>
           <p>
             <a :href="DATA_SOURCE.licenseUrl" target="_blank" rel="noopener noreferrer">
