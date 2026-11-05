@@ -198,7 +198,7 @@ export function buildTriangleLabels(
   return { triangleLabels, mismatchedTriangles }
 }
 
-/** 指定部位の三角形だけを参照する index。単独表示とハイライトで共有する。 */
+/** 指定部位の三角形だけを参照する index。単一部位の確認や検証に使う。 */
 export function extractPartIndex(
   index: ArrayLike<number>,
   triangleLabels: ArrayLike<number>,
@@ -218,6 +218,34 @@ export function extractPartIndex(
     result[cursor++] = index[source + 2]
   }
   return result
+}
+
+/**
+ * ラベルごとの頂点 index 表。可視集合の index を組み立てるたびに
+ * 全三角形を走査しなくて済むよう、インストール時に一度だけ作る。
+ */
+export function buildPartIndexTable(
+  index: ArrayLike<number>,
+  triangleLabels: ArrayLike<number>,
+): Map<number, Uint32Array> {
+  const counts = countTrianglesByLabel(triangleLabels)
+  const table = new Map<number, Uint32Array>()
+  for (const [label, triangles] of counts) {
+    table.set(label, new Uint32Array(triangles * 3))
+  }
+  const cursors = new Map<number, number>()
+  for (let triangle = 0; triangle < triangleLabels.length; triangle += 1) {
+    const label = triangleLabels[triangle]
+    const target = table.get(label)
+    if (!target) continue
+    const cursor = cursors.get(label) ?? 0
+    const source = triangle * 3
+    target[cursor] = index[source]
+    target[cursor + 1] = index[source + 1]
+    target[cursor + 2] = index[source + 2]
+    cursors.set(label, cursor + 3)
+  }
+  return table
 }
 
 export function countTrianglesByLabel(triangleLabels: ArrayLike<number>): Map<number, number> {

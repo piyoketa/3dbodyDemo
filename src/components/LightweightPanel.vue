@@ -11,6 +11,8 @@ import {
   type PreviewPart,
 } from '../lib/lightweightParts'
 import type { PreviewSelection, PreviewStatus } from '../lib/createLightweightPreview'
+import { findDetailTargetPart, isDetailTargetPart, PREVIEW_DETAIL_TARGET } from '../lib/previewDetail'
+import type { PreviewDisplayState } from '../lib/previewDisplayState'
 import { VIEW_DIRECTION_LABELS, type ViewDirection } from '../lib/anatomicalDirections'
 
 const props = defineProps<{
@@ -18,17 +20,24 @@ const props = defineProps<{
   catalog: AtlasCatalog | null
   status: PreviewStatus | null
   selection: PreviewSelection | null
-  skinVisible: boolean
-  skinOpacity: number
+  display: PreviewDisplayState
 }>()
 
 const emit = defineEmits<{
   (event: 'update:skin-visible', value: boolean): void
   (event: 'update:skin-opacity', value: number): void
   (event: 'select-part', label: number | null): void
-  (event: 'isolate-part', label: number | null): void
+  (event: 'add-focus', label: number): void
+  (event: 'remove-focus', label: number): void
+  (event: 'toggle-hidden', label: number): void
   (event: 'fit-part', label: number): void
+  (event: 'fit-focus'): void
   (event: 'fit-all'): void
+  (event: 'set-focus-only', value: boolean): void
+  (event: 'restore-hidden'): void
+  (event: 'reset-display'): void
+  (event: 'set-detail', value: boolean): void
+  (event: 'retry-detail'): void
   (event: 'view', direction: ViewDirection): void
   (event: 'retry-layer', layer: PreviewLayerId): void
   (event: 'switch-mode', mode: 'obj'): void
@@ -74,18 +83,44 @@ watch(pageCount, (count) => {
   if (page.value >= count) page.value = Math.max(0, count - 1)
 })
 
-const selectedLabel = computed(() => props.selection?.part.label ?? null)
+const selectedLabel = computed(() => props.display.selectedLabel)
 
 const selectedPart = computed<PreviewPart | null>(() => {
-  const label = props.selection?.part.label
-  if (label === undefined) return null
-  return parts.value[label] ?? props.selection?.part ?? null
+  const label = selectedLabel.value
+  if (label === null) return null
+  return parts.value[label] ?? null
 })
 
 const focusParts = computed(() =>
+  props.display.focusLabels
+    .map((label) => parts.value[label])
+    .filter((part): part is PreviewPart => part !== undefined),
+)
+
+const hiddenParts = computed(() =>
+  props.display.hiddenLabels
+    .map((label) => parts.value[label])
+    .filter((part): part is PreviewPart => part !== undefined),
+)
+
+const quickParts = computed(() =>
   PREVIEW_FOCUS_PART_IDS.map((id) => parts.value.find((part) => part.id === id)).filter(
     (part): part is PreviewPart => part !== undefined,
   ),
+)
+
+const detailTargetPart = computed(() => findDetailTargetPart(parts.value))
+const selectedIsDetailTarget = computed(() => isDetailTargetPart(selectedPart.value))
+const detail = computed(() => props.status?.detail ?? null)
+
+const hiddenSet = computed(() => new Set(props.display.hiddenLabels))
+const focusSet = computed(() => new Set(props.display.focusLabels))
+
+const detailHidden = computed(
+  () =>
+    detailTargetPart.value !== null &&
+    hiddenSet.value.has(detailTargetPart.value.label) &&
+    props.display.detailRequested,
 )
 
 const phaseLabel = computed(() => {
@@ -103,6 +138,21 @@ const phaseLabel = computed(() => {
 
 const phase = computed(() => props.status?.phase ?? 'loading')
 
+const detailStateLabel = computed(() => {
+  switch (detail.value?.state) {
+    case 'loading':
+      return '詳細モデルを取得中'
+    case 'ready':
+      return '詳細モデルを表示中'
+    case 'error':
+      return '詳細モデルを取得できませんでした'
+    case 'deferred':
+      return '詳細表示を待機中'
+    default:
+      return '低詳細モデルを表示中'
+  }
+})
+
 const layerLabels: Record<PreviewLayerId, string> = { muscles: '筋肉', skin: '皮膚' }
 
 function displayName(part: PreviewPart): string {
@@ -117,13 +167,16 @@ function onSkinOpacity(event: Event): void {
   emit('update:skin-opacity', Number((event.target as HTMLInputElement).value) / 100)
 }
 
+function onFocusOnlyToggle(event: Event): void {
+  emit('set-focus-only', (event.target as HTMLInputElement).checked)
+}
+
 function onSideChange(event: Event): void {
   sideFilter.value = (event.target as HTMLSelectElement).value as 'all' | 'L' | 'R' | 'M'
 }
 
-function toggleIsolation(): void {
-  if (selectedLabel.value === null) return
-  emit('isolate-part', props.selection?.isolated ? null : selectedLabel.value)
+function onDetailToggle(event: Event): void {
+  emit('set-detail', (event.target as HTMLInputElement).checked)
 }
 
 function sideLabel(side: PreviewPart['side']): string {
@@ -139,7 +192,11 @@ function sideLabel(side: PreviewPart['side']): string {
         <span class="status-dot" aria-hidden="true"></span>{{ phaseLabel }}
       </p>
       <ul class="system-list">
-        <li v-for="layer in (['muscles', 'skin'] as PreviewLayerId[])" :key="layer" class="system-row">
+        <li
+          v-for="layer in (['muscles', 'skin'] as PreviewLayerId[])"
+          :key="layer"
+          class="system-row"
+        >
           <div class="system-head">
             <span class="system-name">{{ layerLabels[layer] }}</span>
             <span class="system-count">
@@ -169,9 +226,12 @@ function sideLabel(side: PreviewPart['side']): string {
           既存OBJで表示
         </button>
       </p>
+    </section>
 
+    <section class="panel-block">
+      <h2>表示設定</h2>
       <label class="check-row">
-        <input type="checkbox" :checked="skinVisible" @change="onSkinToggle" />
+        <input type="checkbox" :checked="display.skinVisible" @change="onSkinToggle" />
         <span>皮膚ガイドを表示</span>
       </label>
       <label class="opacity-row">
@@ -181,30 +241,115 @@ function sideLabel(side: PreviewPart['side']): string {
           min="0"
           max="100"
           step="1"
-          :value="Math.round(skinOpacity * 100)"
-          :disabled="!skinVisible"
+          :value="Math.round(display.skinOpacity * 100)"
+          :disabled="!display.skinVisible"
           @input="onSkinOpacity"
         />
-        <span class="opacity-value">{{ Math.round(skinOpacity * 100) }}%</span>
+        <span class="opacity-value">{{ Math.round(display.skinOpacity * 100) }}%</span>
       </label>
+      <label class="check-row">
+        <input
+          type="checkbox"
+          :checked="display.focusOnly && display.focusLabels.length > 0"
+          :disabled="display.focusLabels.length === 0"
+          @change="onFocusOnlyToggle"
+        />
+        <span>注目のみ表示（注目 {{ focusParts.length }} 部位）</span>
+      </label>
+      <p v-if="display.focusLabels.length === 0" class="note">
+        注目のみ表示は、部位リストの「注目」で1件以上追加すると使えます。
+      </p>
+      <div class="button-row">
+        <button
+          type="button"
+          class="chip-button"
+          :disabled="focusParts.length === 0"
+          @click="emit('fit-focus')"
+        >
+          注目へ寄る
+        </button>
+        <button type="button" class="chip-button" @click="emit('set-focus-only', false)">
+          全体表示
+        </button>
+        <button
+          type="button"
+          class="chip-button"
+          :disabled="hiddenParts.length === 0"
+          @click="emit('restore-hidden')"
+        >
+          非表示をすべて戻す
+        </button>
+        <button type="button" class="chip-button" @click="emit('reset-display')">
+          表示設定を初期化
+        </button>
+      </div>
       <p class="note">皮膚は選択対象外です。筋肉だけをクリックで選べます。</p>
+      <p v-if="bounds" class="note">
+        配布 bounds: 幅 {{ (bounds.max[0] - bounds.min[0]).toFixed(0) }} mm / 高さ
+        {{ (bounds.max[1] - bounds.min[1]).toFixed(0) }} mm
+      </p>
     </section>
 
     <section class="panel-block">
-      <h2>確認したい部位</h2>
+      <h2>注目中の部位（{{ focusParts.length }}）</h2>
+      <p v-if="focusParts.length === 0" class="muted">
+        注目は空です。筋肉リストの「注目」で複数の筋肉を追加できます。
+      </p>
+      <ul v-else class="concept-list">
+        <li v-for="part in focusParts" :key="part.id" class="concept-row">
+          <button type="button" class="link-button" @click="emit('select-part', part.label)">
+            {{ displayName(part) }}
+          </button>
+          <span class="concept-en">
+            {{ part.name }}<template v-if="hiddenSet.has(part.label)">（非表示）</template>
+          </span>
+          <div class="concept-actions">
+            <button type="button" class="chip-button" @click="emit('fit-part', part.label)">
+              この部位へ寄る
+            </button>
+            <button type="button" class="chip-button" @click="emit('toggle-hidden', part.label)">
+              {{ hiddenSet.has(part.label) ? '非表示を戻す' : '非表示にする' }}
+            </button>
+            <button type="button" class="chip-button" @click="emit('remove-focus', part.label)">
+              注目解除
+            </button>
+          </div>
+        </li>
+      </ul>
+      <p class="note">
+        小胸筋と斜角筋を注目に追加し、手前の筋肉を非表示にすると深層の位置関係を確認できます。
+      </p>
       <div class="button-grid">
         <button
-          v-for="part in focusParts"
+          v-for="part in quickParts"
           :key="part.id"
           type="button"
           class="chip-button"
-          :aria-pressed="selectedLabel === part.label"
-          @click="emit('select-part', part.label); emit('fit-part', part.label)"
+          :aria-pressed="focusSet.has(part.label)"
+          @click="focusSet.has(part.label) ? emit('remove-focus', part.label) : emit('add-focus', part.label)"
         >
-          {{ part.japaneseName ?? part.name }}
+          {{ displayName(part) }}
         </button>
       </div>
-      <p class="note">小胸筋と斜角筋は単独表示で厚みと走行を確認します。</p>
+    </section>
+
+    <section class="panel-block">
+      <h2>非表示の部位（{{ hiddenParts.length }}）</h2>
+      <p v-if="hiddenParts.length === 0" class="muted">非表示の部位はありません。</p>
+      <ul v-else class="concept-list">
+        <li v-for="part in hiddenParts" :key="part.id" class="concept-row concept-row--hidden">
+          <span class="concept-name">{{ displayName(part) }}</span>
+          <span class="concept-en">{{ part.name }}</span>
+          <div class="concept-actions">
+            <button type="button" class="chip-button" @click="emit('toggle-hidden', part.label)">
+              復帰
+            </button>
+            <button type="button" class="chip-button" @click="emit('remove-focus', part.label)">
+              注目解除
+            </button>
+          </div>
+        </li>
+      </ul>
     </section>
 
     <section class="panel-block">
@@ -231,18 +376,69 @@ function sideLabel(side: PreviewPart['side']): string {
           <button
             type="button"
             class="chip-button chip-button--focus"
-            :aria-pressed="selection.isolated"
-            @click="toggleIsolation"
+            :aria-pressed="focusSet.has(selectedPart.label)"
+            @click="
+              focusSet.has(selectedPart.label)
+                ? emit('remove-focus', selectedPart.label)
+                : emit('add-focus', selectedPart.label)
+            "
           >
-            {{ selection.isolated ? '全体に戻す' : '対象のみ表示' }}
+            {{ focusSet.has(selectedPart.label) ? '注目を解除' : '注目に追加' }}
+          </button>
+          <button
+            type="button"
+            class="chip-button"
+            @click="emit('toggle-hidden', selectedPart.label)"
+          >
+            {{ hiddenSet.has(selectedPart.label) ? '非表示を戻す' : '非表示にする' }}
           </button>
           <button type="button" class="chip-button" @click="emit('select-part', null)">
             選択解除
           </button>
         </div>
+        <p v-if="hiddenSet.has(selectedPart.label)" class="note note--warning">
+          この部位は非表示です。「非表示を戻す」で表示されます。
+        </p>
+        <p v-if="!selectedIsDetailTarget" class="note">
+          詳細モデルは左小胸筋のみ対応しています。この部位は低詳細のまま表示します。
+        </p>
       </template>
       <p v-else class="muted">
         筋肉メッシュをクリックするか、下のリストから選びます。ドラッグでは選択されません。
+      </p>
+    </section>
+
+    <section v-if="detailTargetPart" class="panel-block">
+      <h2>左小胸筋の詳細モデル</h2>
+      <label class="check-row">
+        <input
+          type="checkbox"
+          :checked="display.detailRequested"
+          @change="onDetailToggle"
+        />
+        <span>詳細表示（既存OBJ {{ detailTargetPart.fma }} / {{ PREVIEW_DETAIL_TARGET.elementId }}）</span>
+      </label>
+      <p class="note">{{ detailStateLabel }}</p>
+      <p v-if="detail?.state === 'ready'" class="note">
+        詳細三角形 {{ detail.triangles.toLocaleString() }}
+        <template v-if="detail.boundsDiffMm !== null">
+          / 低詳細との外形差 {{ detail.boundsDiffMm.toFixed(1) }} mm
+        </template>
+      </p>
+      <p v-if="detail?.message" class="note note--warning">{{ detail.message }}</p>
+      <p v-if="detailHidden" class="note note--warning">
+        左小胸筋は非表示です。復帰させると詳細表示が戻ります。
+      </p>
+      <button
+        v-if="detail?.state === 'error'"
+        type="button"
+        class="chip-button"
+        @click="emit('retry-detail')"
+      >
+        詳細を再試行
+      </button>
+      <p class="note">
+        詳細表示の操作は左小胸筋を注目へ追加しますが、非表示は解除しません。
       </p>
     </section>
 
@@ -268,6 +464,7 @@ function sideLabel(side: PreviewPart['side']): string {
       <h2>筋肉リスト（{{ parts.length }} 部位）</h2>
       <p class="note">
         FMA が既存カタログと一致した {{ matchedCount }} 部位だけ日本語名を補完しています。
+        行の「注目」「非表示」で集合操作できます。
       </p>
       <div class="filter-grid">
         <label class="field">
@@ -290,13 +487,35 @@ function sideLabel(side: PreviewPart['side']): string {
           v-for="part in visibleParts"
           :key="part.id"
           class="concept-row"
-          :class="{ 'concept-row--focus': part.label === selectedLabel }"
+          :class="{
+            'concept-row--focus': part.label === selectedLabel,
+            'concept-row--hidden': hiddenSet.has(part.label),
+          }"
         >
           <button type="button" class="link-button" @click="emit('select-part', part.label)">
             {{ displayName(part) }}
           </button>
           <span class="concept-en">{{ part.name }}</span>
-          <span class="badge badge--id">{{ part.fma ?? part.id }}</span>
+          <div class="concept-actions">
+            <span class="badge badge--id">{{ part.fma ?? part.id }}</span>
+            <span v-if="focusSet.has(part.label)" class="badge">注目</span>
+            <span v-if="hiddenSet.has(part.label)" class="badge">非表示</span>
+            <button
+              type="button"
+              class="chip-button"
+              :aria-pressed="focusSet.has(part.label)"
+              @click="
+                focusSet.has(part.label)
+                  ? emit('remove-focus', part.label)
+                  : emit('add-focus', part.label)
+              "
+            >
+              注目
+            </button>
+            <button type="button" class="chip-button" @click="emit('toggle-hidden', part.label)">
+              {{ hiddenSet.has(part.label) ? '復帰' : '非表示' }}
+            </button>
+          </div>
         </li>
       </ul>
       <div class="pager">
@@ -338,10 +557,6 @@ function sideLabel(side: PreviewPart['side']): string {
         取得日・ハッシュ・仕様と制限は
         <a href="Documents/SPEC/lightweight-preview.md">Documents/SPEC/lightweight-preview.md</a>
         を参照。
-      </p>
-      <p v-if="bounds" class="muted">
-        宣言 bounds: {{ bounds.min.map((v) => v.toFixed(1)).join(' / ') }} 〜
-        {{ bounds.max.map((v) => v.toFixed(1)).join(' / ') }} mm
       </p>
     </section>
   </div>

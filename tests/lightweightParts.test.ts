@@ -5,6 +5,7 @@ import {
   PART_LABEL_SCALE,
   PREVIEW_FOCUS_PART_IDS,
   applyCatalogNames,
+  buildPartIndexTable,
   buildTriangleLabels,
   countTrianglesByLabel,
   decodePartLabel,
@@ -115,6 +116,17 @@ describe('部位ラベルの解決', () => {
     expect([...extractPartIndex(index, triangleLabels, 0)]).toEqual([0, 1, 2, 6, 7, 8])
     expect([...extractPartIndex(index, triangleLabels, 1)]).toEqual([3, 4, 5])
     expect(extractPartIndex(index, triangleLabels, 9)).toHaveLength(0)
+  })
+
+  it('ラベルごとの index 表を一度で作り、単一部位の抽出と一致する', () => {
+    const index = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    const triangleLabels = [0, 1, 2, 0]
+    const table = buildPartIndexTable(index, triangleLabels)
+    expect([...table.keys()].sort()).toEqual([0, 1, 2])
+    for (const label of [0, 1, 2]) {
+      expect([...table.get(label)!]).toEqual([...extractPartIndex(index, triangleLabels, label)])
+    }
+    expect(table.get(0)!.length + table.get(1)!.length + table.get(2)!.length).toBe(index.length)
   })
 })
 

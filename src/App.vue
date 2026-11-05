@@ -16,6 +16,18 @@ import { createDefaultDisplayState, type DisplayState } from './lib/displayState
 import type { ViewerSelection, ViewerStatus } from './lib/createAnatomyViewer'
 import type { PreviewSelection, PreviewStatus } from './lib/createLightweightPreview'
 import { PREVIEW_PARTS_URL, parsePreviewManifest, type PreviewManifest } from './lib/lightweightParts'
+import { findDetailTargetPart } from './lib/previewDetail'
+import {
+  addFocusLabel,
+  createDefaultPreviewDisplayState,
+  removeFocusLabel,
+  resetPreviewDisplayState,
+  restoreHiddenLabels,
+  setDetailRequested,
+  setFocusOnly,
+  toggleHiddenLabel,
+  type PreviewDisplayState,
+} from './lib/previewDisplayState'
 import type { ViewDirection } from './lib/anatomicalDirections'
 import { EXPLANATION_PRESET, type PresetStage } from './data/explanationPresets'
 
@@ -37,9 +49,8 @@ const previewManifestLoading = ref(false)
 const previewStatus = ref<PreviewStatus | null>(null)
 const previewSelection = ref<PreviewSelection | null>(null)
 const previewRef = ref<InstanceType<typeof LightweightPreview> | null>(null)
-const skinVisible = ref(true)
-const skinOpacity = ref(0.08)
-const isolatedLabel = ref<number | null>(null)
+/** 軽量GLBモードの表示状態は App が所有する。 */
+const previewDisplay = reactive<PreviewDisplayState>(createDefaultPreviewDisplayState())
 
 const abortController = new AbortController()
 let noticeTimer = 0
@@ -129,11 +140,12 @@ async function loadPreviewManifest(): Promise<void> {
 function setViewMode(mode: ViewMode): void {
   if (viewMode.value === mode) return
   viewMode.value = mode
-  // v-if でビューアを破棄するため、モードごとの選択と単独表示は初期値へ戻す。
+  // v-if でビューアを破棄するため、選択・注目・非表示・詳細要求は初期値へ戻す。
+  // 皮膚設定だけは App の現在値を保持して再適用する。
   if (mode === 'glb') {
     previewSelection.value = null
     previewStatus.value = null
-    isolatedLabel.value = null
+    Object.assign(previewDisplay, resetPreviewDisplayState(previewDisplay))
     if (!previewManifest.value) void loadPreviewManifest()
   } else {
     selection.value = null
@@ -141,21 +153,67 @@ function setViewMode(mode: ViewMode): void {
   }
 }
 
+const previewDetailLabel = computed(() => {
+  const manifest = previewManifest.value
+  return manifest ? findDetailTargetPart(manifest.layers.muscles.parts)?.label ?? null : null
+})
+
 function handlePreviewStatus(next: PreviewStatus): void {
   previewStatus.value = next
 }
 
 function handlePreviewSelection(next: PreviewSelection | null): void {
   previewSelection.value = next
-  isolatedLabel.value = next?.isolated ? next.part.label : null
+  previewDisplay.selectedLabel = next?.part.label ?? null
 }
 
 function selectPreviewPart(label: number | null): void {
-  previewRef.value?.selectPart(label)
+  previewDisplay.selectedLabel = label
 }
 
-function isolatePreviewPart(label: number | null): void {
-  previewRef.value?.setIsolated(label)
+function addPreviewFocus(label: number): void {
+  Object.assign(previewDisplay, addFocusLabel(previewDisplay, label))
+}
+
+function removePreviewFocus(label: number): void {
+  Object.assign(previewDisplay, removeFocusLabel(previewDisplay, label))
+}
+
+function togglePreviewHidden(label: number): void {
+  Object.assign(previewDisplay, toggleHiddenLabel(previewDisplay, label))
+}
+
+function setPreviewFocusOnly(value: boolean): void {
+  Object.assign(previewDisplay, setFocusOnly(previewDisplay, value))
+}
+
+function restorePreviewHidden(): void {
+  Object.assign(previewDisplay, restoreHiddenLabels(previewDisplay))
+}
+
+function resetPreviewDisplay(): void {
+  const next = resetPreviewDisplayState(previewDisplay)
+  Object.assign(previewDisplay, {
+    ...createDefaultPreviewDisplayState(),
+    skinVisible: next.skinVisible,
+    skinOpacity: next.skinOpacity,
+  })
+}
+
+function setPreviewDetail(requested: boolean): void {
+  Object.assign(previewDisplay, setDetailRequested(previewDisplay, requested))
+  const label = previewDetailLabel.value
+  if (requested && label !== null) {
+    Object.assign(previewDisplay, addFocusLabel(previewDisplay, label))
+  }
+}
+
+function retryPreviewDetail(): void {
+  previewRef.value?.retryDetail()
+}
+
+function fitPreviewFocus(): void {
+  previewRef.value?.fitFocus()
 }
 
 function fitPreviewPart(label: number): void {
@@ -172,14 +230,6 @@ function changePreviewView(direction: ViewDirection): void {
 
 function retryPreviewLayer(layer: 'muscles' | 'skin'): void {
   previewRef.value?.retryLayer(layer)
-}
-
-function setSkinVisible(value: boolean): void {
-  skinVisible.value = value
-}
-
-function setSkinOpacity(value: number): void {
-  skinOpacity.value = value
 }
 
 onBeforeUnmount(() => {
@@ -347,8 +397,7 @@ function isStageActive(stageId: string): boolean {
             v-if="previewManifest"
             ref="previewRef"
             :manifest="previewManifest"
-            :skin-visible="skinVisible"
-            :skin-opacity="skinOpacity"
+            :display="previewDisplay"
             @status-change="handlePreviewStatus"
             @selection-change="handlePreviewSelection"
             @notice="showNotice"
@@ -410,14 +459,21 @@ function isStageActive(stageId: string): boolean {
           :catalog="catalog"
           :status="previewStatus"
           :selection="previewSelection"
-          :skin-visible="skinVisible"
-          :skin-opacity="skinOpacity"
-          @update:skin-visible="setSkinVisible"
-          @update:skin-opacity="setSkinOpacity"
+          :display="previewDisplay"
+          @update:skin-visible="previewDisplay.skinVisible = $event"
+          @update:skin-opacity="previewDisplay.skinOpacity = $event"
           @select-part="selectPreviewPart"
-          @isolate-part="isolatePreviewPart"
+          @add-focus="addPreviewFocus"
+          @remove-focus="removePreviewFocus"
+          @toggle-hidden="togglePreviewHidden"
           @fit-part="fitPreviewPart"
+          @fit-focus="fitPreviewFocus"
           @fit-all="fitPreviewAll"
+          @set-focus-only="setPreviewFocusOnly"
+          @restore-hidden="restorePreviewHidden"
+          @reset-display="resetPreviewDisplay"
+          @set-detail="setPreviewDetail"
+          @retry-detail="retryPreviewDetail"
           @view="changePreviewView"
           @retry-layer="retryPreviewLayer"
           @switch-mode="setViewMode"

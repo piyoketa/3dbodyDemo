@@ -7,12 +7,12 @@ import {
   type PreviewStatus,
 } from '../lib/createLightweightPreview'
 import type { PreviewManifest } from '../lib/lightweightParts'
+import type { PreviewDisplayState } from '../lib/previewDisplayState'
 import type { ViewDirection } from '../lib/anatomicalDirections'
 
 const props = defineProps<{
   manifest: PreviewManifest
-  skinVisible: boolean
-  skinOpacity: number
+  display: PreviewDisplayState
 }>()
 
 const emit = defineEmits<{
@@ -28,9 +28,11 @@ onMounted(() => {
   const element = container.value
   if (!element) return
   try {
+    // 初期状態を渡して作成する。皮膚設定と初期表示を watch の初回発火に頼らない。
     viewer.value = createLightweightPreview({
       container: element,
       manifest: props.manifest,
+      display: props.display,
       onStatusChange: (status) => emit('status-change', status),
       onSelectionChange: (selection) => emit('selection-change', selection),
       onNotice: (message) => emit('notice', message),
@@ -45,13 +47,9 @@ onMounted(() => {
 })
 
 watch(
-  () => props.skinVisible,
-  (visible) => viewer.value?.setSkinVisible(visible),
-)
-
-watch(
-  () => props.skinOpacity,
-  (opacity) => viewer.value?.setSkinOpacity(opacity),
+  () => props.display,
+  (next) => viewer.value?.applyDisplayState(next),
+  { deep: true },
 )
 
 onBeforeUnmount(() => {
@@ -60,14 +58,22 @@ onBeforeUnmount(() => {
 })
 
 defineExpose({
-  selectPart: (label: number | null) => viewer.value?.selectPart(label),
-  setIsolated: (label: number | null) => viewer.value?.setIsolated(label),
+  fitFocus: () => viewer.value?.fitFocus(),
   fitPart: (label: number) => viewer.value?.fitPart(label),
   fitAll: (options?: { direction?: ViewDirection; animate?: boolean }) =>
     viewer.value?.fitAll(options),
   setViewDirection: (direction: ViewDirection) => viewer.value?.setViewDirection(direction),
   retryLayer: (layer: 'muscles' | 'skin') => viewer.value?.retryLayer(layer),
+  retryDetail: () => viewer.value?.retryDetail(),
+  getRenderStats: () => viewer.value?.getRenderStats() ?? { requests: 0, frames: 0 },
+  getResourceInfo: () =>
+    viewer.value?.getResourceInfo() ?? { geometries: 0, textures: 0, meshes: 0 },
 })
+
+// 開発時の計測用（静止時に描画予約が増えないことの確認）。
+if (import.meta.env.DEV) {
+  ;(window as unknown as Record<string, unknown>).__lightweightPreview = viewer
+}
 </script>
 
 <template>
