@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "updatedAt": "2026-11-03",
+  "basis": "BodyParts3D 4.0（99%削減版）の実データを監査した結果の既知の欠落。アプリは未収録を未収録として表示し、収録済みと混同しない。",
+  "absentConcepts": [
+    "latissimus dorsi",
+    "rectus abdominis",
+    "transversus abdominis",
+    "quadratus lumborum",
+    "masseter",
+    "temporalis",
+    "orbicularis oculi",
+    "orbicularis oris",
+    "erector spinae（概念としてのまとまり。iliocostalis / longissimus / spinalis の各部は収録済み）"
+  ],
+  "notes": [
+    "神経は頭蓋神経枝の26 ELEMENTのみ。脊髄神経・腕神経叢・腰仙骨神経叢・坐骨神経は収録されていない。",
+    "血管・臓器・皮膚は本アプリの公開対象外（今回は筋肉・骨格・神経のみ）。",
+    "左右は公式英語名の left / right 表記と IS-A の左右対を根拠とする。",
+    "表層／深層の公式な分類フィールドは配布物に存在しないため、data/curation/muscle-depth.json の明示対応を使用する。"
+  ]
+}

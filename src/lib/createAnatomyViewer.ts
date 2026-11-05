@@ -1,45 +1,93 @@
-import * as THREE from 'three'
+﻿import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js'
-import type { AnatomyModelDefinition } from './anatomyModels'
+import type { AtlasCatalog, ConceptRecord, ElementRecord, SystemId } from './anatomyModels'
+import { resolveModelUrl } from './anatomyModels'
+import type { LoadQueue } from './atlasLoader'
+import { createLoadQueue } from './atlasLoader'
+import type { DisplayState, ElementStyle } from './displayState'
+import { cloneDisplayState, collectLoadPlan, resolveElementStyle } from './displayState'
+import { computeFitTarget, unionBoxes, viewDirectionVector } from './cameraFit'
+import { MODEL_ROOT_ROTATION_X, type ViewDirection } from './anatomicalDirections'
 
-export type ViewerStatus = 'loading' | 'ready' | 'error'
+export type ViewerPhase = 'loading' | 'partial' | 'ready' | 'error'
+
+export interface SystemProgress {
+  total: number
+  loaded: number
+  failed: number
+  queued: number
+}
+
+export interface ViewerStatus {
+  phase: ViewerPhase
+  counts: Record<SystemId, SystemProgress>
+}
 
 export interface ViewerSelection {
-  label: string
-  meshName: string
-  conceptId: string
-  representationId: string
-  elementFileId: string
+  elementId: string
+  concepts: ConceptRecord[]
+  systemIds: SystemId[]
+  vertexCount: number
+  triangleCount: number
 }
 
 export interface AnatomyViewerOptions {
   container: HTMLElement
-  model: AnatomyModelDefinition
-  onStatusChange: (status: ViewerStatus, message?: string) => void
+  catalog: AtlasCatalog
+  displayState: DisplayState
+  onStatusChange: (status: ViewerStatus) => void
   onSelectionChange: (selection: ViewerSelection | null) => void
+  onNotice?: (message: string) => void
+}
+
+export interface FitOptions {
+  direction?: ViewDirection
+  animate?: boolean
 }
 
 export interface AnatomyViewerHandle {
-  /** 現在の表示領域に合わせてモデルを再フィットし、選択を解除する */
-  reset: () => void
+  setDisplayState: (state: DisplayState) => void
+  fitToConcepts: (conceptIds: string[], options?: FitOptions) => void
+  fitAllVisible: (options?: FitOptions) => void
+  resetView: () => void
+  setViewDirection: (direction: ViewDirection) => void
+  retryFailed: () => void
   dispose: () => void
 }
 
-const BASE_COLOR = 0xd9c3ac
-const HIGHLIGHT_COLOR = 0x4ea1ff
+interface ElementRuntime {
+  record: ElementRecord
+  object: THREE.Group
+  meshes: THREE.Mesh[]
+  material: THREE.MeshStandardMaterial
+  bounds: THREE.Box3
+  style: ElementStyle
+}
+
+const BACKGROUND_COLOR = 0x11161d
 const DRAG_THRESHOLD_PX = 5
 const PIXEL_RATIO_LIMIT = 2
-const BACKGROUND_COLOR = 0x11161d
+const CAMERA_FOV = 40
+const CAMERA_ANIMATION_MS = 500
+const INITIAL_FIT_DELAY_MS = 400
+const STATUS_DEBOUNCE_MS = 80
+const DEFAULT_VIEW = new THREE.Vector3(0.45, 0.24, 1).normalize()
 
-class ModelLoadError extends Error {}
+const HIDDEN_STYLE: ElementStyle = {
+  visible: false,
+  opacity: 0,
+  color: 0x000000,
+  transparent: false,
+  depthWrite: false,
+  emphasis: 'hidden',
+  selected: false,
+}
 
 export function createAnatomyViewer(options: AnatomyViewerOptions): AnatomyViewerHandle {
-  const { container, model } = options
+  const { container, catalog } = options
   let disposed = false
-  let animationFrame = 0
-  let prepared = false
-  let fitSkippedForSize = false
+  let displayState = cloneDisplayState(options.displayState)
 
   const renderer = new THREE.WebGLRenderer({ antialias: true })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, PIXEL_RATIO_LIMIT))
@@ -50,8 +98,8 @@ export function createAnatomyViewer(options: AnatomyViewerOptions): AnatomyViewe
   const scene = new THREE.Scene()
   scene.background = new THREE.Color(BACKGROUND_COLOR)
 
-  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 10000)
-  camera.position.set(0, 0, 5)
+  const camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 1, 20000)
+  camera.position.set(700, 400, 1800)
 
   const controls = new OrbitControls(camera, renderer.domElement)
   controls.enableDamping = true
@@ -59,32 +107,79 @@ export function createAnatomyViewer(options: AnatomyViewerOptions): AnatomyViewe
   controls.zoomSpeed = 0.9
   controls.panSpeed = 0.8
 
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x2a3038, 1.4))
-  const keyLight = new THREE.DirectionalLight(0xffffff, 2.2)
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x2a3038, 1.35))
+  const keyLight = new THREE.DirectionalLight(0xffffff, 2.1)
   keyLight.position.set(1, 1.4, 1.1)
   scene.add(keyLight)
-  const fillLight = new THREE.DirectionalLight(0x9fc2ff, 0.9)
+  const fillLight = new THREE.DirectionalLight(0x9fc2ff, 0.85)
   fillLight.position.set(-1.2, -0.4, -0.9)
   scene.add(fillLight)
 
   // BodyParts3D の OBJ は Z 軸が上方向のため、Y 軸上方向の Three.js に合わせて共通で回す。
-  // 頂点座標自体は書き換えないので、複数モデルを追加しても相対位置は保たれる。
+  // 頂点座標は書き換えないので、全 ELEMENT の相対位置はそのまま保たれる。
   const modelRoot = new THREE.Group()
-  modelRoot.rotation.x = -Math.PI / 2
+  modelRoot.rotation.x = MODEL_ROOT_ROTATION_X
   scene.add(modelRoot)
 
   const raycaster = new THREE.Raycaster()
   const pointerNdc = new THREE.Vector2()
-  const meshes: THREE.Mesh[] = []
-  const materialBaseColors = new WeakMap<THREE.Material, THREE.Color>()
-  const boundingSphere = new THREE.Sphere()
+  const runtimes = new Map<string, ElementRuntime>()
+  const objLoader = new OBJLoader()
 
-  let selectedMesh: THREE.Mesh | null = null
+  const elementsBySystem = new Map<SystemId, string[]>()
+  for (const system of ['muscle', 'skeleton', 'nerve'] as SystemId[]) {
+    elementsBySystem.set(
+      system,
+      catalog.elementIndex.filter((id) => catalog.elements[id].systemIds.includes(system)),
+    )
+  }
+
+  let fitGeneration = 0
+  let initialFitDone = false
+  let userAdjustedCamera = false
+  let userAdjustedSinceFit = false
+  let lastFit: { box: THREE.Box3; direction: ViewDirection } | null = null
+  let initialFitTimer = 0
+  let statusTimer = 0
+  let animationFrame = 0
+  let cameraAnimationFrame = 0
+  let previouslyWanted = new Set<string>()
+
+  const nextFrame = () =>
+    new Promise<void>((resolve) => {
+      const timer = window.setTimeout(resolve, 40)
+      requestAnimationFrame(() => {
+        window.clearTimeout(timer)
+        resolve()
+      })
+    })
+
+  const queue: LoadQueue = createLoadQueue<THREE.Group>({
+    concurrency: 4,
+    load: async (elementId, signal) => {
+      const record = catalog.elements[elementId]
+      const response = await fetch(resolveModelUrl(record), { signal })
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      const text = await response.text()
+      if (!text.trim()) throw new Error('空の OBJ ファイルです')
+      return objLoader.parse(text)
+    },
+    onLoaded: (elementId, object) => {
+      registerElement(elementId, object)
+    },
+    onProgress: () => {
+      scheduleStatus()
+      scheduleInitialFit()
+    },
+    yieldBetweenLoads: nextFrame,
+  })
 
   const activePointers = new Set<number>()
   let press: { pointerId: number; x: number; y: number; moved: boolean } | null = null
 
-  const abortController = new AbortController()
+  function prefersReducedMotion(): boolean {
+    return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+  }
 
   function currentAspect(): number {
     const rect = container.getBoundingClientRect()
@@ -103,81 +198,296 @@ export function createAnatomyViewer(options: AnatomyViewerOptions): AnatomyViewe
     return true
   }
 
-  /** 現在の aspect でモデル全体が収まる位置へカメラを合わせる */
-  function fitCamera(): void {
-    const radius = Math.max(boundingSphere.radius, 1e-3)
-    if (!Number.isFinite(radius)) return
+  function registerElement(elementId: string, object: THREE.Group): void {
+    if (disposed) return
+    const record = catalog.elements[elementId]
+    const material = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.62,
+      metalness: 0.05,
+      side: THREE.FrontSide,
+    })
+    const meshes: THREE.Mesh[] = []
+    object.traverse((child) => {
+      const mesh = child as THREE.Mesh
+      if (!mesh.isMesh) return
+      mesh.material = material
+      mesh.userData.elementId = elementId
+      meshes.push(mesh)
+    })
+    modelRoot.add(object)
+    modelRoot.updateMatrixWorld(true)
+    const bounds = new THREE.Box3().setFromObject(object)
+    const runtime: ElementRuntime = {
+      record,
+      object,
+      meshes,
+      material,
+      bounds,
+      style: HIDDEN_STYLE,
+    }
+    runtimes.set(elementId, runtime)
+    applyRuntimeStyle(runtime)
+  }
 
-    const center = boundingSphere.center.clone()
-    const vFov = THREE.MathUtils.degToRad(camera.fov)
-    const aspect = Math.max(currentAspect(), 0.01)
-    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect)
-    const limitingFov = Math.min(vFov, hFov)
-    const distance = (1.2 * radius) / Math.sin(limitingFov / 2)
-    if (!Number.isFinite(distance) || distance <= 0) return
+  function applyRuntimeStyle(runtime: ElementRuntime): void {
+    const style = resolveElementStyle(runtime.record, catalog.concepts, displayState)
+    runtime.style = style
+    runtime.object.visible = style.visible
+    for (const mesh of runtime.meshes) mesh.visible = style.visible
 
-    const direction = new THREE.Vector3(0.45, 0.28, 1).normalize()
-    camera.position.copy(center).addScaledVector(direction, distance)
-    camera.near = Math.max(radius * 0.01, 0.01)
-    camera.far = (distance + radius * 4) * 4
+    const material = runtime.material
+    if (material.color.getHex() !== style.color) material.color.setHex(style.color)
+    if (material.opacity !== style.opacity) material.opacity = style.opacity
+    if (material.transparent !== style.transparent) {
+      material.transparent = style.transparent
+      material.needsUpdate = true
+    }
+    if (material.depthWrite !== style.depthWrite) material.depthWrite = style.depthWrite
+  }
+
+  function applyAllStyles(): void {
+    for (const runtime of runtimes.values()) applyRuntimeStyle(runtime)
+  }
+
+  function visibleElementIds(): string[] {
+    return collectLoadPlan(catalog, displayState).map((entry) => entry.elementId)
+  }
+
+  function syncQueue(): void {
+    const plan = collectLoadPlan(catalog, displayState)
+    const wanted = new Set(plan.map((entry) => entry.elementId))
+    const stale = [...previouslyWanted].filter((id) => !wanted.has(id))
+    if (stale.length > 0) queue.cancel(stale)
+    previouslyWanted = wanted
+
+    const byPriority = new Map<number, string[]>()
+    for (const entry of plan) {
+      if (!byPriority.has(entry.priority)) byPriority.set(entry.priority, [])
+      byPriority.get(entry.priority)?.push(entry.elementId)
+    }
+    for (const [priority, ids] of [...byPriority.entries()].sort((a, b) => a[0] - b[0])) {
+      queue.request(ids, priority)
+    }
+  }
+
+  function scheduleStatus(): void {
+    if (disposed) return
+    window.clearTimeout(statusTimer)
+    statusTimer = window.setTimeout(() => {
+      if (!disposed) emitStatus()
+    }, STATUS_DEBOUNCE_MS)
+  }
+
+  function emitStatus(): void {
+    const systems: SystemId[] = ['muscle', 'skeleton', 'nerve']
+    const counts = {} as Record<SystemId, SystemProgress>
+    let requiredTotal = 0
+    let requiredLoaded = 0
+    let requiredFailed = 0
+    for (const system of systems) {
+      const elementIds = elementsBySystem.get(system) ?? []
+      let loaded = 0
+      let failed = 0
+      for (const id of elementIds) {
+        if (runtimes.has(id)) loaded += 1
+        else if (queue.isFailed(id)) failed += 1
+      }
+      counts[system] = {
+        total: elementIds.length,
+        loaded,
+        failed,
+        queued: Math.max(0, elementIds.length - loaded - failed),
+      }
+      if (displayState.systems[system].enabled) {
+        requiredTotal += elementIds.length
+        requiredLoaded += loaded
+        requiredFailed += failed
+      }
+    }
+
+    let phase: ViewerPhase
+    if (requiredFailed > 0) phase = requiredLoaded > 0 ? 'partial' : 'error'
+    else if (requiredTotal === 0 || requiredLoaded >= requiredTotal) phase = 'ready'
+    else phase = 'loading'
+
+    options.onStatusChange({ phase, counts })
+  }
+
+  function scheduleInitialFit(): void {
+    if (initialFitDone || userAdjustedCamera || disposed) return
+    window.clearTimeout(initialFitTimer)
+    initialFitTimer = window.setTimeout(() => {
+      if (initialFitDone || userAdjustedCamera || disposed) return
+      const ids = [...runtimes.keys()].filter((id) => runtimes.get(id)?.style.visible)
+      if (ids.length === 0) return
+      initialFitDone = true
+      fitToElements(ids, 'current', false, DEFAULT_VIEW)
+    }, INITIAL_FIT_DELAY_MS)
+  }
+
+  /** カタログの元座標 bounds（Z 上）を modelRoot 回転後の world 座標へ変換する。 */
+  function boxFromCatalogBounds(elementId: string): THREE.Box3 | null {
+    const values = catalog.bounds[elementId]
+    if (!values || values.length !== 6) return null
+    const [minX, minY, minZ, maxX, maxY, maxZ] = values
+    if (![minX, minY, minZ, maxX, maxY, maxZ].every(Number.isFinite)) return null
+    return new THREE.Box3(
+      new THREE.Vector3(minX, minZ, -maxY),
+      new THREE.Vector3(maxX, maxZ, -minY),
+    )
+  }
+
+  /**
+   * 読み込み完了を待たずに、カタログの bounds から全身の初期構図を決める。
+   * 各ファイル完了でカメラを動かさないための初期化。
+   */
+  function fitInitialFromCatalog(): void {
+    const boxes = visibleElementIds()
+      .map((id) => boxFromCatalogBounds(id))
+      .filter((box): box is THREE.Box3 => box !== null)
+    const box = unionBoxes(boxes)
+    if (!box) return
+    initialFitDone = true
+    applyFit(box, 'current', false, DEFAULT_VIEW)
+  }
+
+  function applyFit(box: THREE.Box3, direction: ViewDirection, animate: boolean, customVector?: THREE.Vector3): void {
+    const target = computeFitTarget(box, camera.fov, currentAspect())
+    if (!target) return
+    const offset = camera.position.clone().sub(controls.target)
+    const directionVector =
+      direction === 'current' && customVector
+        ? customVector.clone().normalize()
+        : viewDirectionVector(direction, offset)
+    const position = target.center.clone().addScaledVector(directionVector, target.distance)
+
+    camera.near = Math.max(target.radius * 0.02, 0.05)
+    camera.far = Math.max(target.distance + target.radius * 8, camera.near * 200)
     camera.updateProjectionMatrix()
+    controls.minDistance = Math.max(target.radius * 0.05, camera.near * 2)
+    controls.maxDistance = Math.max(target.distance * 4, target.radius * 14)
 
-    controls.target.copy(center)
-    controls.minDistance = Math.max(radius * 0.15, camera.near * 2)
-    controls.maxDistance = distance * 3
-    controls.update()
+    lastFit = { box: box.clone(), direction }
+    userAdjustedSinceFit = false
+
+    if (animate && !prefersReducedMotion()) animateCamera(position, target.center)
+    else {
+      camera.position.copy(position)
+      controls.target.copy(target.center)
+      controls.update()
+    }
   }
 
-  function forEachMaterial(mesh: THREE.Mesh, callback: (material: THREE.Material) => void): void {
-    const material = mesh.material
-    if (Array.isArray(material)) material.forEach(callback)
-    else if (material) callback(material)
+  function animateCamera(position: THREE.Vector3, target: THREE.Vector3): void {
+    cancelCameraAnimation()
+    const startPosition = camera.position.clone()
+    const startTarget = controls.target.clone()
+    const startedAt = performance.now()
+    const step = (now: number) => {
+      if (disposed) return
+      const t = Math.min(1, (now - startedAt) / CAMERA_ANIMATION_MS)
+      const eased = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
+      camera.position.lerpVectors(startPosition, position, eased)
+      controls.target.lerpVectors(startTarget, target, eased)
+      controls.update()
+      if (t < 1) cameraAnimationFrame = requestAnimationFrame(step)
+    }
+    cameraAnimationFrame = requestAnimationFrame(step)
   }
 
-  function registerSelection(mesh: THREE.Mesh | null): void {
-    if (selectedMesh === mesh) return
-    if (selectedMesh) {
-      forEachMaterial(selectedMesh, (material) => {
-        const base = materialBaseColors.get(material)
-        const target = material as THREE.MeshStandardMaterial
-        if (base && target.color) target.color.copy(base)
-      })
-    }
-    selectedMesh = mesh
-    if (mesh) {
-      forEachMaterial(mesh, (material) => {
-        const target = material as THREE.MeshStandardMaterial
-        if (target.color) target.color.setHex(HIGHLIGHT_COLOR)
-      })
-    }
+  function cancelCameraAnimation(): void {
+    if (cameraAnimationFrame) cancelAnimationFrame(cameraAnimationFrame)
+    cameraAnimationFrame = 0
+  }
 
-    if (!mesh) {
-      options.onSelectionChange(null)
+  async function waitForElements(ids: string[]): Promise<void> {
+    while (!disposed && ids.some((id) => !runtimes.has(id) && !queue.isFailed(id))) {
+      await nextFrame()
+    }
+  }
+
+  async function fitToElements(
+    elementIds: string[],
+    direction: ViewDirection,
+    animate: boolean,
+    customVector?: THREE.Vector3,
+  ): Promise<void> {
+    const generation = (fitGeneration += 1)
+    const missing = elementIds.filter(
+      (id) => catalog.elements[id] && !runtimes.has(id) && !queue.isFailed(id),
+    )
+    if (missing.length > 0) {
+      queue.request(missing, 0)
+      await waitForElements(missing)
+    }
+    if (disposed || generation !== fitGeneration) return
+
+    const failed = elementIds.filter((id) => !runtimes.has(id))
+    if (failed.length > 0) {
+      options.onNotice?.(
+        `対象のうち ${failed.length} 件を読み込めないため、読み込めた範囲に合わせます。`,
+      )
+    }
+    const boxes = elementIds
+      .map((id) => runtimes.get(id)?.bounds)
+      .filter((box): box is THREE.Box3 => Boolean(box))
+    const box = unionBoxes(boxes)
+    if (!box) {
+      options.onNotice?.('対象が未読み込みのためカメラを移動できません。')
       return
     }
-    options.onSelectionChange({
-      label: model.label,
-      meshName: mesh.name || '(名称なし)',
-      conceptId: model.conceptId,
-      representationId: model.representationId,
-      elementFileId: model.elementFileId,
-    })
+    applyFit(box, direction, animate, customVector)
   }
 
   function pick(event: PointerEvent): void {
-    if (meshes.length === 0) return
+    if (runtimes.size === 0) return
     const rect = renderer.domElement.getBoundingClientRect()
     if (rect.width <= 0 || rect.height <= 0) return
     pointerNdc.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
     pointerNdc.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
     raycaster.setFromCamera(pointerNdc, camera)
-    const hits = raycaster.intersectObjects(meshes, false)
-    if (hits.length === 0) {
+
+    const candidates: THREE.Mesh[] = []
+    for (const runtime of runtimes.values()) {
+      if (!runtime.style.visible) continue
+      for (const mesh of runtime.meshes) candidates.push(mesh)
+    }
+    if (candidates.length === 0) {
       registerSelection(null)
       return
     }
-    const hit = hits.find((intersection) => (intersection.object as THREE.Mesh).isMesh)
-    registerSelection(hit ? (hit.object as THREE.Mesh) : null)
+    const hits = raycaster.intersectObjects(candidates, false)
+    const opaque = hits.find((hit) => {
+      const id = (hit.object as THREE.Mesh).userData.elementId as string | undefined
+      return id ? runtimes.get(id)?.style.emphasis !== 'dimmed' : false
+    })
+    const target = opaque ?? hits[0]
+    registerSelection(target ? ((target.object as THREE.Mesh).userData.elementId as string) : null)
+  }
+
+  function registerSelection(elementId: string | null): void {
+    const nextId = elementId && runtimes.has(elementId) ? elementId : null
+    displayState.selectedElementId = nextId
+    applyAllStyles()
+    if (!nextId) {
+      options.onSelectionChange(null)
+      return
+    }
+    const runtime = runtimes.get(nextId)
+    if (!runtime) {
+      options.onSelectionChange(null)
+      return
+    }
+    options.onSelectionChange({
+      elementId: nextId,
+      concepts: runtime.record.conceptIds
+        .map((conceptId) => catalog.concepts[conceptId])
+        .filter((concept): concept is ConceptRecord => Boolean(concept)),
+      systemIds: runtime.record.systemIds,
+      vertexCount: runtime.record.vertexCount,
+      triangleCount: runtime.record.triangleCount,
+    })
   }
 
   function handlePointerDown(event: PointerEvent): void {
@@ -198,10 +508,10 @@ export function createAnatomyViewer(options: AnatomyViewerOptions): AnatomyViewe
 
   function endPointer(event: PointerEvent, allowPick: boolean): void {
     activePointers.delete(event.pointerId)
-    const finishedPress = press && press.pointerId === event.pointerId ? press : null
-    if (finishedPress) press = null
-    if (!allowPick || !finishedPress || finishedPress.moved || event.button !== 0) return
-    pick(event)
+    const current = press
+    press = null
+    if (!current || current.pointerId !== event.pointerId) return
+    if (allowPick && !current.moved && event.button === 0) pick(event)
   }
 
   function handlePointerUp(event: PointerEvent): void {
@@ -212,191 +522,130 @@ export function createAnatomyViewer(options: AnatomyViewerOptions): AnatomyViewe
     endPointer(event, false)
   }
 
-  function handleContextMenu(event: MouseEvent): void {
-    event.preventDefault()
+  const onControlStart = (): void => {
+    cancelCameraAnimation()
+    userAdjustedCamera = true
+    userAdjustedSinceFit = true
   }
+  controls.addEventListener('start', onControlStart)
 
-  const canvas = renderer.domElement
-  canvas.addEventListener('pointerdown', handlePointerDown)
-  canvas.addEventListener('pointermove', handlePointerMove)
-  canvas.addEventListener('pointerup', handlePointerUp)
-  canvas.addEventListener('pointercancel', handlePointerCancel)
-  canvas.addEventListener('contextmenu', handleContextMenu)
+  renderer.domElement.addEventListener('pointerdown', handlePointerDown)
+  renderer.domElement.addEventListener('pointermove', handlePointerMove)
+  renderer.domElement.addEventListener('pointerup', handlePointerUp)
+  renderer.domElement.addEventListener('pointercancel', handlePointerCancel)
 
   const resizeObserver = new ResizeObserver(() => {
     if (disposed) return
-    const sized = applySize()
-    if (!sized) {
-      fitSkippedForSize = true
-      return
-    }
-    if (fitSkippedForSize && prepared) {
-      fitSkippedForSize = false
-      fitCamera()
+    const resized = applySize()
+    if (!resized) return
+    if (lastFit && !userAdjustedSinceFit) {
+      const target = computeFitTarget(lastFit.box, camera.fov, camera.aspect)
+      if (target) {
+        const offset = camera.position.clone().sub(controls.target)
+        const directionVector = viewDirectionVector(lastFit.direction, offset)
+        camera.position.copy(target.center).addScaledVector(directionVector, target.distance)
+        controls.target.copy(target.center)
+        controls.update()
+      }
     }
   })
   resizeObserver.observe(container)
 
+  function renderLoop(): void {
+    if (disposed) return
+    animationFrame = requestAnimationFrame(renderLoop)
+    controls.update()
+    renderer.render(scene, camera)
+  }
+
   applySize()
-
-  function startAnimation(): void {
-    const tick = (): void => {
-      animationFrame = requestAnimationFrame(tick)
-      controls.update()
-      renderer.render(scene, camera)
-    }
-    animationFrame = requestAnimationFrame(tick)
-  }
-
-  function prepareMeshes(object: THREE.Object3D): THREE.Mesh[] {
-    const preparedMeshes: THREE.Mesh[] = []
-    object.traverse((child) => {
-      const mesh = child as THREE.Mesh
-      if (!mesh.isMesh || !mesh.geometry) return
-      const position = mesh.geometry.getAttribute('position')
-      if (!position || position.count < 3) return
-      const indices = mesh.geometry.getIndex()
-      if (indices && indices.count < 3) return
-      if (!mesh.geometry.getAttribute('normal')) mesh.geometry.computeVertexNormals()
-
-      // 選択時に他のメッシュまで変色しないよう、メッシュごとに独立した material を持たせる
-      mesh.material = new THREE.MeshStandardMaterial({
-        color: BASE_COLOR,
-        roughness: 0.72,
-        metalness: 0.05,
-        side: THREE.DoubleSide,
-      })
-      forEachMaterial(mesh, (material) => {
-        const color = (material as THREE.MeshStandardMaterial).color
-        materialBaseColors.set(material, color ? color.clone() : new THREE.Color(BASE_COLOR))
-      })
-      preparedMeshes.push(mesh)
-    })
-    return preparedMeshes
-  }
-
-  async function load(): Promise<void> {
-    options.onStatusChange('loading')
-    try {
-      const response = await fetch(model.url, {
-        signal: abortController.signal,
-        cache: 'no-cache',
-      })
-      if (disposed) return
-      if (!response.ok) {
-        throw new ModelLoadError(
-          `モデルを取得できませんでした（HTTP ${response.status} ${response.statusText}）。URL と配置を確認してください。`,
-        )
-      }
-      const contentType = response.headers.get('content-type') ?? ''
-      if (contentType.includes('text/html')) {
-        throw new ModelLoadError(
-          `モデルの取得結果が HTML でした（HTTP ${response.status}）。ファイルが存在しない場合、配信サーバーが index.html を返すことがあります。public/models/sample.obj の配置を確認してください。`,
-        )
-      }
-      const text = await response.text()
-      if (disposed) return
-      if (text.trim().length === 0) {
-        throw new ModelLoadError('OBJ ファイルが空です。データを確認してください。')
-      }
-
-      let object: THREE.Group
-      try {
-        object = new OBJLoader().parse(text)
-      } catch {
-        throw new ModelLoadError('OBJ の解析に失敗しました。ファイル形式を確認してください。')
-      }
-
-      const preparedMeshes = prepareMeshes(object)
-      if (preparedMeshes.length === 0) {
-        throw new ModelLoadError('OBJ に有効なメッシュが含まれていません。')
-      }
-
-      modelRoot.add(object)
-      meshes.push(...preparedMeshes)
-      scene.updateMatrixWorld(true)
-
-      const box = new THREE.Box3().setFromObject(object)
-      if (box.isEmpty()) {
-        throw new ModelLoadError('モデルの境界情報が空です。ジオメトリを確認してください。')
-      }
-      box.getBoundingSphere(boundingSphere)
-      if (
-        !Number.isFinite(boundingSphere.radius) ||
-        boundingSphere.radius <= 0 ||
-        !Number.isFinite(boundingSphere.center.x) ||
-        !Number.isFinite(boundingSphere.center.y) ||
-        !Number.isFinite(boundingSphere.center.z)
-      ) {
-        throw new ModelLoadError('モデルの境界情報が不正です（非有限値）。')
-      }
-
-      prepared = true
-      const sized = applySize()
-      fitSkippedForSize = !sized
-      if (sized) fitCamera()
-
-      startAnimation()
-      options.onStatusChange('ready')
-    } catch (error) {
-      if (disposed) return
-      if (error instanceof DOMException && error.name === 'AbortError') return
-      const message =
-        error instanceof ModelLoadError
-          ? error.message
-          : `モデルの読み込み中に予期しないエラーが発生しました: ${
-              error instanceof Error ? error.message : String(error)
-            }`
-      options.onStatusChange('error', message)
-    }
-  }
-
-  void load()
+  fitInitialFromCatalog()
+  renderLoop()
+  syncQueue()
+  scheduleStatus()
 
   return {
-    reset(): void {
+    setDisplayState(next) {
       if (disposed) return
-      registerSelection(null)
-      if (!prepared) return
-      if (!applySize()) {
-        fitSkippedForSize = true
+      displayState = cloneDisplayState(next)
+      applyAllStyles()
+      syncQueue()
+      scheduleStatus()
+    },
+    fitToConcepts(conceptIds, fitOptions) {
+      const elementIds = new Set<string>()
+      for (const conceptId of conceptIds) {
+        const concept = catalog.concepts[conceptId]
+        if (!concept) continue
+        for (const elementId of concept.elementIds) elementIds.add(elementId)
+      }
+      if (elementIds.size === 0) {
+        options.onNotice?.('対象の部位が選択されていません。')
         return
       }
-      fitCamera()
+      void fitToElements(
+        [...elementIds].sort(),
+        fitOptions?.direction ?? 'current',
+        fitOptions?.animate ?? true,
+      )
     },
-    dispose(): void {
+    fitAllVisible(fitOptions) {
+      void fitToElements(
+        visibleElementIds(),
+        fitOptions?.direction ?? 'current',
+        fitOptions?.animate ?? true,
+      )
+    },
+    resetView() {
+      userAdjustedSinceFit = false
+      void fitToElements(visibleElementIds(), 'current', true, DEFAULT_VIEW)
+    },
+    setViewDirection(direction) {
+      cancelCameraAnimation()
+      const offset = camera.position.clone().sub(controls.target)
+      const distance = Math.max(offset.length(), 1)
+      const position = controls.target
+        .clone()
+        .addScaledVector(viewDirectionVector(direction, offset), distance)
+      userAdjustedSinceFit = false
+      if (prefersReducedMotion()) {
+        camera.position.copy(position)
+        controls.update()
+      } else {
+        animateCamera(position, controls.target.clone())
+      }
+      if (lastFit) lastFit = { box: lastFit.box, direction }
+    },
+    retryFailed() {
+      if (disposed) return
+      queue.retry()
+      syncQueue()
+      scheduleStatus()
+    },
+    dispose() {
       if (disposed) return
       disposed = true
-      abortController.abort()
+      window.clearTimeout(initialFitTimer)
+      window.clearTimeout(statusTimer)
+      cancelCameraAnimation()
       cancelAnimationFrame(animationFrame)
       resizeObserver.disconnect()
-      canvas.removeEventListener('pointerdown', handlePointerDown)
-      canvas.removeEventListener('pointermove', handlePointerMove)
-      canvas.removeEventListener('pointerup', handlePointerUp)
-      canvas.removeEventListener('pointercancel', handlePointerCancel)
-      canvas.removeEventListener('contextmenu', handleContextMenu)
-      controls.dispose()
-      selectedMesh = null
-      meshes.length = 0
-
-      const geometries = new Set<THREE.BufferGeometry>()
-      const materials = new Set<THREE.Material>()
-      const textures = new Set<THREE.Texture>()
-      scene.traverse((child) => {
-        const mesh = child as THREE.Mesh
-        if (!mesh.isMesh) return
-        if (mesh.geometry) geometries.add(mesh.geometry)
-        const material = mesh.material
-        const list = Array.isArray(material) ? material : material ? [material] : []
-        list.forEach((entry) => {
-          materials.add(entry)
-          const texture = (entry as THREE.MeshStandardMaterial).map
-          if (texture) textures.add(texture)
+      controls.removeEventListener('start', onControlStart)
+      renderer.domElement.removeEventListener('pointerdown', handlePointerDown)
+      renderer.domElement.removeEventListener('pointermove', handlePointerMove)
+      renderer.domElement.removeEventListener('pointerup', handlePointerUp)
+      renderer.domElement.removeEventListener('pointercancel', handlePointerCancel)
+      queue.dispose()
+      for (const runtime of runtimes.values()) {
+        runtime.object.traverse((child) => {
+          const mesh = child as THREE.Mesh
+          if (mesh.isMesh) mesh.geometry.dispose()
         })
-      })
-      textures.forEach((texture) => texture.dispose())
-      geometries.forEach((geometry) => geometry.dispose())
-      materials.forEach((material) => material.dispose())
+        runtime.material.dispose()
+        modelRoot.remove(runtime.object)
+      }
+      runtimes.clear()
+      controls.dispose()
       renderer.dispose()
       renderer.domElement.remove()
     },

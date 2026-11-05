@@ -66,3 +66,65 @@ npm run preview -- --port 4173 --strictPort
 1. `public/models/sample.obj` を `sample.obj.bak` に退避 → エラー表示を確認 → 復元。復元後の SHA-256 は `F9B7A8BC5DB9FF1C7A6DC25FB15CDAC175C96D4A52EC9304709DFF5468E8A11B` で元ファイルと一致。
 2. 空ファイル（BOM のみ）で `OBJ ファイルが空です。` を確認 → 復元。
 3. 面を含まない不正 OBJ で `OBJ に有効なメッシュが含まれていません。` を確認 → 復元。
+
+---
+
+## 7. MVP-1（全身アトラス）の検証
+
+日時：2026-11-03（Asia/Tokyo）  
+ブラウザ：VS Code 統合ブラウザ（Chromium 系、headless 相当の自動操作）  
+表示領域：デスクトップ相当（1440×900 CSS px で撮影、DPR 0.8）  
+対象：`http://localhost:5173/`（`npm run dev`）
+
+### 7.1 自動テスト（`npm test`）
+
+| ファイル | 検証内容 | 結果 |
+| --- | --- | --- |
+| `tests/displayState.test.ts` | 系統OFF優先、部位override、共有ELEMENTの最小opacity、注目、dimOthers、focusOnly、表層透過（未分類は対象外）、選択色、opacity制限、ロード計画 | 14 件パス |
+| `tests/cameraFit.test.ts` | bounds 和集合、空・非有限の除外、画角と aspect の距離、視点ベクトル | 11 件パス |
+| `tests/atlasLoader.test.ts` | 重複排除、並列数上限、失敗と再試行、待機中キャンセル、dispose 中断、優先度 | 6 件パス |
+| `tests/catalog.test.ts` | 概念/ELEMENT の双方向参照、公開OBJの実在とサイズ、系統・領域・深さの充足、全身カバレッジ、プリセットID一致、共有ELEMENTの一意性 | 7 件パス |
+
+合計 38 件パス（`npm test` 4 ファイル）。
+
+### 7.2 データ準備
+
+`npm run prepare:atlas` が成功。出力は概念 606 / ELEMENT 632 / 206.5 MB、領域未判定 0、深さ未分類 0。
+形状不正（空 geometry／非有限座標）と参照欠落の検査を通過した。
+
+### 7.3 ブラウザでの表示確認
+
+| 項目 | 確認内容 | 結果 | 証拠 |
+| --- | --- | --- | --- |
+| 全身（筋肉＋骨格） | 起動時に頭部から足部まで表示され、筋肉403・骨格203 が `403 / 403`、`203 / 203` | OK | `docs/screenshots/mvp1/01-desktop-full-body.png` |
+| 骨格のみ | 筋肉OFFで骨格203のみ表示（`表示対象 203 / 203`） | OK | `docs/screenshots/mvp1/03-desktop-skeleton-only.png` |
+| 神経 | 神経ONで26 ELEMENT を読み込み（`26 / 26`）。頭蓋内の神経が黄色で描画される | OK | `docs/screenshots/mvp1/04-desktop-nerve-focus.png` |
+| 説明用プリセット | 「3段階すべてを表示」で注目6件（左脊柱起立筋群3＋左大殿筋1＋左大腿二頭筋2）。背景筋が0.08で薄くなり、注目が青で不透明表示 | OK | `docs/screenshots/mvp1/05-desktop-preset-all-stages.png` |
+| 対象フィット | 上記プリセットで、背面から注目部位が画面内に収まる（青いハイライトの外接矩形が画面の 64%×78%） | OK | 同上 |
+| 表層透過 | ONで表層筋の赤色ピクセルが 3.7% → 2.4% に減少し、深層と骨格が透けて見える。OFFで復帰 | OK | 目視（スクリーンショットは保存していない） |
+| 部位リスト | 「大殿筋」で2件、「ophthalmic nerve」で2件、「FMA52623」で1件に絞り込める | OK | 目視 |
+| メッシュ選択 | クリックで概念名・FMA ID・ELEMENT ID・頂点/三角形数を表示（例：左腓腹筋外側頭 FMA45961 / FJ1394M） | OK | 目視 |
+| 読み込み状態 | `表示対象 606 / 606 ELEMENT`、状態「表示可能」に到達 | OK | 同上 |
+
+### 7.4 未確認・制約（MVP-1）
+
+以下は実装済みだが**計測・実機確認をしていない**。完了扱いにしない。
+
+- パフォーマンス：FPS、draw call 数、メモリ推移、初回表示時間、系統完了時間、転送量は未計測。目標（切替200ms以内、デスクトップ概ね30fps以上）は未評価。
+- モバイル実機：幅390px相当での操作とタッチ（ピンチ・回転）は未確認。CSS のブレークポイントは実装済み。
+- 透過の破綻：凹形状での前後関係は正面・背面以外の斜めで未精査。「注目のみ表示」が補助手段。
+- 読み込み失敗：対象ファイル404、部分失敗、再試行は自動テストと実装で扱うが、ブラウザ上での意図的な再現は未実施。
+- 連続切替：10回の ON/OFF での重複ロード・資源増加は未計測（キューは ELEMENT 単位で重複排除する実装）。
+- 99%削減版の形状品質：プリセット対象6概念は面として判読できることを目視確認した。他の全 ELEMENT は未精査。
+
+### 7.5 実行したコマンド
+
+```bash
+node --version                 # v24.19.0
+npm --version                  # 11.17.0
+npm install -D vitest          # 自動テスト用
+npm run prepare:atlas          # 概念606 / ELEMENT632 / 206.5MB、整合検査OK
+npm test                       # 4ファイル 38件パス
+npm run build                  # vue-tsc -b && vite build 成功
+npm run dev -- --port 5173 --strictPort
+```

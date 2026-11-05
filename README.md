@@ -1,4 +1,4 @@
-# BodyParts3D Anatomy Viewer
+﻿# BodyParts3D Anatomy Viewer
 
 BodyParts3Dの3D人体モデルをブラウザで閲覧するための、Vue.jsベースの個人開発プロジェクト。
 
@@ -407,6 +407,8 @@ Raycasterによるクリック選択と、選択色の変更を実装する。
 
 **実際に確認していない項目を「動作確認済み」と報告しないこと。**
 
+<!-- ここから下はMVP-0の記録。MVP-1で「全身のモデルの一括読み込みは対象外」の制約を解除した（後述「15. 実装状況（MVP-1）」を参照）。 -->
+
 ## 12. MVP-0の完了条件
 
 次のすべてを満たしたらMVP-0完了とする。
@@ -423,14 +425,16 @@ Raycasterによるクリック選択と、選択色の変更を実装する。
 
 ### MVP-1：複数の解剖構造を表示する
 
-- 複数のOBJファイルを読み込む。
-- 筋肉と骨を同時に表示する。
-- 解剖学的な位置関係を保持する。
-- FMA IDとモデルを対応付ける。
-- 日本語の筋肉名で検索する。
-- 部位ごとに表示・非表示・透明度を変更する。
+> **達成済み（2026-11-03）**。当初案より範囲を広げ、全身の筋肉・骨格・神経を対象にした。詳細は「15. 実装状況（MVP-1）」を参照。
 
-最初に対応したい領域は、腰部・骨盤・臀部・大腿後面。
+- 複数のOBJファイルを読み込む。→ 632 ELEMENT を段階ロードする。
+- 筋肉と骨を同時に表示する。→ 筋肉・骨格・神経の3系統を独立に切り替える。
+- 解剖学的な位置関係を保持する。→ 共通ルート回転のみで個別補正をしない。
+- FMA IDとモデルを対応付ける。→ `public/atlas/catalog.json`。
+- 日本語の筋肉名で検索する。→ 部位リストで日英・ID検索。
+- 部位ごとに表示・非表示・透明度を変更する。→ 概念単位の override。
+
+当初の「腰部・骨盤・臀部・大腿後面のみ」から、全身へ拡張した。
 
 ### MVP-2：LLM連携
 
@@ -453,67 +457,119 @@ BodyParts3Dは人体の参照用解剖学データであり、個人の身体の
 
 本プロジェクトは個人の学習・可視化を目的とし、医学的な診断や治療の判断を自動化するものではない。
 
-## 15. 実装状況（MVP-0）
+## 15. 実装状況（MVP-1）
 
-2026-11-03 時点の実装内容。検証の詳細は [docs/verification.md](./docs/verification.md)、データの出典とID対応は [docs/data-sources.md](./docs/data-sources.md) を参照。
+2026-11-03 時点の実装内容。MVP-0 の単一モデル表示から、全身アトラスへ拡張した。
+検証の詳細は [docs/verification.md](./docs/verification.md)、収録範囲は [docs/atlas-coverage.md](./docs/atlas-coverage.md)、
+データの出典とID対応は [docs/data-sources.md](./docs/data-sources.md)、表示例の根拠は [docs/explanation-presets.md](./docs/explanation-presets.md)。
 
-### 実装済みの機能
+### 到達点
 
-- Vue 3 + TypeScript + Vite のアプリをルート直下に配置（追加の入れ子ディレクトリなし）。
-- BodyParts3D 公式の実 OBJ を `public/models/sample.obj` としてローカル配信（ダミー形状ではない）。
-- OrbitControls による左ドラッグ回転・ホイールズーム・右ドラッグ平行移動。
-- モデルの境界から自動フィットするカメラ（縦横の画角を考慮、near/far とズーム範囲も算出）。
-- Raycaster によるクリック選択とハイライト色、選択メッシュの名称・FMA ID・3D表現ID・OBJ ID の表示。
-- 移動量 5 CSS px を超えるドラッグや複数指操作では選択しない判定。
-- リセットボタン（現在の表示領域で再フィット + 選択解除。読み込み前とエラー時は無効）。
-- 読み込み中・エラー（HTTP 失敗 / HTML 応答 / 空ファイル / 解析失敗 / メッシュなし / 境界不正 / WebGL 初期化失敗）の画面表示。
-- ResizeObserver による追従、`onBeforeUnmount` での RAF・observer・イベント・controls・geometry・material・renderer の解放。
-- デスクトップ横並び / 狭い画面縦並びのレスポンシブ表示。
-- 出典・クレジット・適用ライセンスへのリンクを画面に表示。
+| 系統 | 公開概念数 | 公開ELEMENT数 | 容量 |
+| --- | ---: | ---: | ---: |
+| 筋肉 | 380 | 403 | 172.9 MB |
+| 骨格 | 200 | 203 | 31.8 MB |
+| 神経 | 26 | 26 | 1.8 MB |
+| 合計 | 606 | 632 | 206.5 MB |
 
-### 使用モデル
+数値は `npm run prepare:atlas` が `public/atlas/catalog.json` と `docs/atlas-coverage.md` に出力した実測値。
 
-| 項目 | 内容 |
-|---|---|
-| 元ファイル | `FJ1395M.obj`（`isa_BP3D_4.0_obj_99.zip` 直下、無加工） |
-| 公開先 | `public/models/sample.obj`（338,042 バイト） |
-| 名称（公式英語名） | long head of left biceps femoris |
-| FMA ID / 3D表現ID / OBJ ID | FMA45889 / BP8331 / FJ1395M |
-| 参考和名 | 大腿二頭筋の長頭（親概念 FMA45887 の公式和名） |
+- 頭部から足部までの筋肉・骨格を閲覧できる。数個のサンプルを並べた状態ではない。
+- 神経は BodyParts3D 4.0 に収録された頭蓋神経枝 26 ELEMENT のみ。未収録は未収録として UI と文書に明示する。
+
+### データ準備
+
+公式配布物からカタログと公開モデルを生成する。手作業のID対応表は作らない。
+
+```bash
+npm run prepare:atlas
+# 入力位置を変える場合
+npm run prepare:atlas -- --data-root data/raw --curation data/curation --out public --docs docs
+```
+
+| 入力 | 用途 |
+| --- | --- |
+| `data/raw/extra/isa_parts_list_ja.txt` | 概念ID・表現ID・英語名・漢字・かな |
+| `data/raw/extra/isa_inclusion_relation_list.txt` | IS-A 階層（系統・領域の判定） |
+| `data/raw/isa_element_parts.txt` | COMPOUND 概念 → ELEMENT |
+| `data/raw/extracted/isa_BP3D_4.0_obj_99/*.obj` | 99%削減版ポリゴン |
+| `data/curation/*.json` | 系統・領域・表層深層・既知欠落の明示対応と根拠 |
+
+出力は `public/atlas/catalog.json`、`public/models/atlas/<ELEMENT ID>.obj`、`docs/atlas-coverage.md`。
+参照先の欠落・空 geometry・非有限座標があればコマンドは失敗終了する。raw 全体は public へコピーしない。
+
+### 操作
+
+| 操作 | 内容 |
+| --- | --- |
+| 筋肉 / 骨格 / 神経 | 系統ごとに ON/OFF と不透明度。OFF は破棄せず非表示にするだけ |
+| 部位リスト | 日本語・英語・FMA ID で検索、系統・身体領域・左右で絞り込み、40件ずつページ送り |
+| 部位ごとの操作 | 表示/非表示、不透明度（系統に従う / 100 / 60 / 30 / 15%）、注目の追加・解除 |
+| 表層筋を透過 | 確認済みの表層筋のみ 0.15 にする。未分類は透過しない |
+| 注目以外の筋肉を薄く | 注目外の筋肉を 0.08 にする |
+| 注目のみ表示 | 注目集合以外の筋肉を表示しない（透過の破綻がある場合の補助手段） |
+| 注目部位を画面に収める | 注目集合の全 ELEMENT が入る位置へ約500msで移動 |
+| 視点 | 前面 / 背面 / 左側面 / 右側面。現在の距離を保って向きだけ変える |
+| 全身へ戻る | 表示設定を変えずに可視の全身へフィット |
+| 表示設定を初期化 | 注目・部位 override・透過・系統を初期値へ戻して全身表示 |
+| 説明用プリセット | 「背中・左臀部・左大腿後面」を段階ごと、または3段階まとめて表示 |
+
+### 表示状態の優先順位
+
+`src/lib/displayState.ts` の `resolveElementStyle()` が唯一の判定箇所（純粋関数）。
+
+1. 有効な系統が無い、または明示非表示の概念から展開した ELEMENT は非表示。注目や選択で OFF を解除しない。
+2. 部位の明示 opacity があれば採用。複数概念が競合する場合は非表示優先・opacity は最小値。
+3. 部位 opacity 未指定なら、注目 ELEMENT は opacity=1・注目色。
+4. それ以外の筋肉は、「注目以外を薄く」なら 0.08、表層透過なら確認済み表層のみ 0.15。
+5. それ以外は有効系統 opacity の最大値（0〜1 に制限）。
+6. 選択中は色だけ変え、非表示や opacity を解除しない。
+
+透明度は `opacity < 1` のとき `transparent=true, depthWrite=false`、不透明に戻すとき `transparent=false, depthWrite=true`（切替時に `needsUpdate`）。
+
+### 説明用プリセットの編集
+
+`src/data/explanationPresets.ts` を編集する。`conceptIds` には、`isa_parts_list.txt` と `isa_element_parts.txt` で確認した FMA ID のみを書く。
+`tests/catalog.test.ts` が ID と公式英語名の一致、ELEMENT の存在を検証するので、誤った ID は `npm test` で落ちる。
+
+### 主要ファイル
+
+| ファイル | 責務 |
+| --- | --- |
+| `scripts/prepare-atlas.mjs` | データ照合・公開モデル生成・カタログ生成・収録範囲ドキュメント生成 |
+| `src/lib/anatomyModels.ts` | カタログ型・取得・整合検査 |
+| `src/lib/atlasLoader.ts` | 重複排除・並列数4のロードキュー・再試行・キャンセル |
+| `src/lib/displayState.ts` | 表示状態型と `resolveElementStyle()` / `collectLoadPlan()` |
+| `src/lib/cameraFit.ts` | 対象 bounds の和集合・画角から距離・視点方向 |
+| `src/lib/anatomicalDirections.ts` | 共通ルート回転と前後左右の校正値 |
+| `src/lib/createAnatomyViewer.ts` | Three.js 実体・段階ロード・選択・カメラ補間・dispose |
+| `src/components/AnatomyViewer.vue` | displayState の watch と viewer API の橋渡し |
+| `src/components/AtlasControls.vue` | 系統・透過・視点・初期化 |
+| `src/components/StructureBrowser.vue` | 検索・絞り込み・部位操作 |
+| `src/data/explanationPresets.ts` | 確認済み ID のみの表示例 |
 
 ### 必要環境とコマンド
 
-Node.js は v24.19.0、npm は 11.17.0 で動作を確認（Vite 8.3.5 の要件を満たす）。
+Node.js v24.19.0 / npm 11.17.0 で動作確認。
 
 ```bash
-npm install       # 依存を導入（package-lock.json を使用）
-npm run dev       # 開発サーバー（既定 http://localhost:5173/）
-npm run build     # vue-tsc による型検査 + vite build（dist/ を生成）
-npm run preview   # dist/ を確認（既定 http://localhost:4173/）
+npm install           # 依存導入
+npm run prepare:atlas # カタログと公開モデルの生成（初回と入力変更時）
+npm run dev           # 開発サーバー（http://localhost:5173/）
+npm run build         # vue-tsc の型検査 + vite build
+npm run preview       # dist/ の確認（http://localhost:4173/）
+npm test              # vitest（表示優先順位・bounds・ロードキュー・カタログ整合）
 ```
 
-### モデルの差し替え
+### 既知の制約
 
-1. BodyParts3D 公式アーカイブから `isa_BP3D_4.0_obj_99.zip` を取得し、任意の `FJ####.obj` を取り出す。
-2. `public/models/sample.obj` を置き換える（`data/raw/` は Git 管理外なので元ファイルはそちらに保管可）。
-3. `src/lib/anatomyModels.ts` の `SAMPLE_MODEL` を、`isa_parts_list.txt`（concept id / representation id / 名称）と `isa_element_parts.txt`（concept id / element file id）で確認した値に更新する。確認できない名称や FMA ID を推測で入れない。
-4. `docs/data-sources.md` に取得元・サイズ・SHA-256・ID 対応根拠を追記する。
-
-### 主要依存バージョン
-
-| パッケージ | バージョン |
-|---|---|
-| vue | 3.5.44 |
-| three | 0.187.0 |
-| vite | 8.3.5 |
-| typescript | 6.0.3 |
-| vue-tsc | 3.3.14 |
-| @types/three | 0.187.0 |
-
-### 未確認事項
-
-タッチ操作（ピンチ）、WebGL 無効時の表示、アンマウント時の解放は実装済みだが実機確認は未実施。詳細と手動確認手順は [docs/verification.md](./docs/verification.md) の「未確認・制約」を参照。
+- 神経は頭蓋神経枝 26 ELEMENT のみ。脊髄神経・腕神経叢・坐骨神経などは収録されていない。
+- 表層／深層は公式分類が存在しないため `data/curation/muscle-depth.json` の明示対応。根拠は標準的な肉眼解剖の記載。
+- 通常の透過描画のため、凹形状では交差面の前後関係が破綻しうる。読めない場合は「注目のみ表示」を使う。
+- 未収録の主要概念（広背筋、腹直筋、咬筋など）は `data/curation/known-gaps.json` と `docs/atlas-coverage.md` を参照。
+- 公開モデルは 632 ファイル・206.5 MB。初回表示はネットワークとデバイス性能に依存する。
+- パフォーマンス（FPS・転送量）とタッチ実機の計測は未実施。手順は `docs/verification.md` を参照。
 
 ---
 
-**現在の優先事項：MVP-0を完成させ、実際のBodyParts3Dモデルがブラウザで表示できることを確認する。**
+**現在の優先事項：MVP-2（LLM連携）に進む前に、実データでの説明フローの使い勝手を確認する。**
