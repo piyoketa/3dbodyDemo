@@ -9,6 +9,7 @@ import type { DisplayState, ElementStyle } from './displayState'
 import { cloneDisplayState, collectLoadPlan, resolveElementStyle } from './displayState'
 import { computeFitTarget, unionBoxes, viewDirectionVector } from './cameraFit'
 import { MODEL_ROOT_ROTATION_X, type ViewDirection } from './anatomicalDirections'
+import { isHideGesture, isWithinClickThreshold } from './hideGesture'
 
 export type ViewerPhase = 'loading' | 'partial' | 'ready' | 'error'
 
@@ -32,12 +33,19 @@ export interface ViewerSelection {
   triangleCount: number
 }
 
+/** Shift＋クリックで受け取る非表示要求。概念の解決は App が行う。 */
+export interface ViewerHideRequest {
+  elementId: string
+}
+
 export interface AnatomyViewerOptions {
   container: HTMLElement
   catalog: AtlasCatalog
   displayState: DisplayState
   onStatusChange: (status: ViewerStatus) => void
   onSelectionChange: (selection: ViewerSelection | null) => void
+  /** 可視 ELEMENT のうち最前面のものを隠す要求。 */
+  onHideRequest?: (request: ViewerHideRequest) => void
   onNotice?: (message: string) => void
 }
 
@@ -175,7 +183,13 @@ export function createAnatomyViewer(options: AnatomyViewerOptions): AnatomyViewe
   })
 
   const activePointers = new Set<number>()
-  let press: { pointerId: number; x: number; y: number; moved: boolean } | null = null
+  let press: {
+    pointerId: number
+    x: number
+    y: number
+    moved: boolean
+    hideGesture: boolean
+  } | null = null
 
   function prefersReducedMotion(): boolean {
     return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
@@ -440,10 +454,14 @@ export function createAnatomyViewer(options: AnatomyViewerOptions): AnatomyViewe
     applyFit(box, direction, animate, customVector)
   }
 
-  function pick(event: PointerEvent): void {
-    if (runtimes.size === 0) return
+  /**
+   * クリック位置で当たった ELEMENT を返す。
+   * `preferOpaque` は通常選択用（薄い筋肉より不透明な筋肉を優先する既存規則）。
+   * 非表示要求では最前面の可視 hit をそのまま使う。
+   */
+  function elementIdAt(event: PointerEvent, preferOpaque: boolean): string | null {
     const rect = renderer.domElement.getBoundingClientRect()
-    if (rect.width <= 0 || rect.height <= 0) return
+    if (rect.width <= 0 || rect.height <= 0) return null
     pointerNdc.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
     pointerNdc.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
     raycaster.setFromCamera(pointerNdc, camera)
@@ -453,17 +471,29 @@ export function createAnatomyViewer(options: AnatomyViewerOptions): AnatomyViewe
       if (!runtime.style.visible) continue
       for (const mesh of runtime.meshes) candidates.push(mesh)
     }
-    if (candidates.length === 0) {
-      registerSelection(null)
-      return
-    }
+    if (candidates.length === 0) return null
     const hits = raycaster.intersectObjects(candidates, false)
-    const opaque = hits.find((hit) => {
-      const id = (hit.object as THREE.Mesh).userData.elementId as string | undefined
-      return id ? runtimes.get(id)?.style.emphasis !== 'dimmed' : false
-    })
-    const target = opaque ?? hits[0]
-    registerSelection(target ? ((target.object as THREE.Mesh).userData.elementId as string) : null)
+    const target = preferOpaque
+      ? (hits.find((hit) => {
+          const id = (hit.object as THREE.Mesh).userData.elementId as string | undefined
+          return id ? runtimes.get(id)?.style.emphasis !== 'dimmed' : false
+        }) ?? hits[0])
+      : hits[0]
+    if (!target) return null
+    return ((target.object as THREE.Mesh).userData.elementId as string | undefined) ?? null
+  }
+
+  function pick(event: PointerEvent): void {
+    if (runtimes.size === 0) return
+    registerSelection(elementIdAt(event, true))
+  }
+
+  /** 空白への Shift＋クリックは何もしない。奥の筋肉を推測で隠さない。 */
+  function requestHide(event: PointerEvent): void {
+    if (runtimes.size === 0) return
+    const elementId = elementIdAt(event, false)
+    if (!elementId) return
+    options.onHideRequest?.({ elementId })
   }
 
   function registerSelection(elementId: string | null): void {
@@ -496,7 +526,13 @@ export function createAnatomyViewer(options: AnatomyViewerOptions): AnatomyViewe
       press = null
       return
     }
-    press = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, moved: false }
+    press = {
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      moved: false,
+      hideGesture: isHideGesture(event),
+    }
   }
 
   function handlePointerMove(event: PointerEvent): void {
@@ -511,7 +547,18 @@ export function createAnatomyViewer(options: AnatomyViewerOptions): AnatomyViewe
     const current = press
     press = null
     if (!current || current.pointerId !== event.pointerId) return
-    if (allowPick && !current.moved && event.button === 0) pick(event)
+    if (!allowPick || current.moved || event.button !== 0) return
+    if (
+      !isWithinClickThreshold({ x: current.x, y: current.y }, { x: event.clientX, y: event.clientY })
+    ) {
+      return
+    }
+    // 離した時点でも Shift を確認する。途中で離された場合は通常選択にする。
+    if (current.hideGesture && isHideGesture(event)) {
+      requestHide(event)
+      return
+    }
+    pick(event)
   }
 
   function handlePointerUp(event: PointerEvent): void {

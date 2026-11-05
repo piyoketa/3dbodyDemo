@@ -15,6 +15,7 @@ import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { computeFitTarget, unionBoxes, viewDirectionVector } from './cameraFit'
 import type { ViewDirection } from './anatomicalDirections'
+import { isHideGesture, isWithinClickThreshold } from './hideGesture'
 import {
   PREVIEW_LAYER_FILES,
   buildPartIndexTable,
@@ -79,6 +80,11 @@ export interface PreviewSelection {
   triangleCount: number
 }
 
+/** Shift＋クリックで受け取る非表示要求。viewer は状態を書き換えず App に判断を委ねる。 */
+export interface PreviewHideRequest {
+  label: number
+}
+
 export interface PreviewRenderStats {
   requests: number
   frames: number
@@ -91,6 +97,8 @@ export interface LightweightPreviewOptions {
   display?: PreviewDisplayState
   onStatusChange: (status: PreviewStatus) => void
   onSelectionChange: (selection: PreviewSelection | null) => void
+  /** 可視の筋肉を隠す要求。皮膚・overlay は対象にしない。 */
+  onHideRequest?: (request: PreviewHideRequest) => void
   onNotice?: (message: string) => void
 }
 
@@ -618,37 +626,62 @@ export function createLightweightPreview(
     return targets
   }
 
-  function pick(event: PointerEvent): void {
+  /**
+   * クリック位置の最前面の筋肉ラベルを解決する。
+   * `hit` は「メッシュには当たったがラベルを解決できない」場合の通知に使う。
+   * 皮膚は透明ガイド、overlay は色付け専用なので選択・非表示の対象にしない。
+   */
+  function resolveLabelAt(event: PointerEvent): {
+    label: number | null
+    hit: boolean
+  } {
     const runtime = runtimes.muscles
-    if (!runtime || !runtime.partAttribute) return
+    if (!runtime || !runtime.partAttribute) return { label: null, hit: false }
     const rect = renderer.domElement.getBoundingClientRect()
-    if (rect.width <= 0 || rect.height <= 0) return
+    if (rect.width <= 0 || rect.height <= 0) return { label: null, hit: false }
     pointerNdc.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
     pointerNdc.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
     raycaster.setFromCamera(pointerNdc, camera)
-    // 皮膚は透明ガイド、overlay は色付け専用なので選択対象にしない。
     const hits = raycaster.intersectObjects(pickableMeshes(), false)
     const hit = hits.find((entry) => entry.face)
-    if (!hit || !hit.face) {
-      options.onSelectionChange(null)
-      return
-    }
+    if (!hit || !hit.face) return { label: null, hit: false }
     const label =
       detailRuntime && hit.object === detailRuntime.mesh
         ? detailRuntime.label
         : partLabelAt(runtime.partAttribute, hit.face.a)
-    const part = muscleParts[label]
-    if (!part) {
-      options.onNotice?.('クリック位置の部位ラベルを解決できませんでした。')
+    if (!muscleParts[label]) return { label: null, hit: true }
+    return { label, hit: true }
+  }
+
+  function pick(event: PointerEvent): void {
+    const runtime = runtimes.muscles
+    if (!runtime || !runtime.partAttribute) return
+    const { label, hit } = resolveLabelAt(event)
+    if (label === null) {
+      options.onSelectionChange(null)
+      if (hit) options.onNotice?.('クリック位置の部位ラベルを解決できませんでした。')
       return
     }
     options.onSelectionChange({
-      part,
+      part: muscleParts[label],
       triangleCount: runtime.partTriangleCounts.get(label) ?? 0,
     })
   }
 
-  let press: { pointerId: number; x: number; y: number; moved: boolean } | null = null
+  /** 空白への Shift＋クリックは何もしない。選択も履歴も変えない。 */
+  function requestHide(event: PointerEvent): void {
+    const { label } = resolveLabelAt(event)
+    if (label === null) return
+    options.onHideRequest?.({ label })
+  }
+
+  let press: {
+    pointerId: number
+    x: number
+    y: number
+    moved: boolean
+    hideGesture: boolean
+  } | null = null
   const activePointers = new Set<number>()
 
   function onPointerDown(event: PointerEvent): void {
@@ -658,7 +691,13 @@ export function createLightweightPreview(
       press = null
       return
     }
-    press = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, moved: false }
+    press = {
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      moved: false,
+      hideGesture: isHideGesture(event),
+    }
   }
 
   function onPointerMove(event: PointerEvent): void {
@@ -675,6 +714,13 @@ export function createLightweightPreview(
     press = null
     if (!current || current.pointerId !== event.pointerId || current.moved) return
     if (activePointers.size > 0) return
+    if (!isWithinClickThreshold({ x: current.x, y: current.y }, { x: event.clientX, y: event.clientY }))
+      return
+    // 離した時点でも Shift を確認する。途中で離された場合は通常選択にする。
+    if (current.hideGesture && isHideGesture(event)) {
+      requestHide(event)
+      return
+    }
     pick(event)
   }
 

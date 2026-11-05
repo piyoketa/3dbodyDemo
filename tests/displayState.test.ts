@@ -7,7 +7,11 @@ import {
   SURFACE_OPACITY,
   collectLoadPlan,
   createDefaultDisplayState,
+  hiddenConceptIds,
+  hideConcept,
   resolveElementStyle,
+  restoreAllHiddenConcepts,
+  restoreConceptHidden,
   type DisplayState,
 } from '../src/lib/displayState'
 
@@ -151,6 +155,45 @@ describe('resolveElementStyle', () => {
   it('opacity は 0〜1 に制限される', () => {
     const base = state({ conceptOverrides: { FMA1: { opacity: 5 } } })
     expect(resolveElementStyle(elementSuperficial, concepts, base).opacity).toBe(1)
+  })
+})
+
+describe('明示的な非表示と復帰', () => {
+  it('hide は冪等で、重複した履歴を作らない', () => {
+    const first = hideConcept({}, 'FMA1')
+    expect(first.FMA1.hidden).toBe(true)
+    expect(hideConcept(first, 'FMA1')).toBe(first)
+  })
+
+  it('復帰は hidden だけを外し、opacity を保持する', () => {
+    const withOpacity = { FMA1: { opacity: 0.3 } }
+    const hidden = hideConcept(withOpacity, 'FMA1')
+    expect(hidden.FMA1).toEqual({ opacity: 0.3, hidden: true })
+    const restored = restoreConceptHidden(hidden, 'FMA1')
+    expect(restored).toEqual({ FMA1: { opacity: 0.3 } })
+  })
+
+  it('空になった override だけを削除する', () => {
+    const restored = restoreConceptHidden({ FMA1: { hidden: true } }, 'FMA1')
+    expect(restored).toEqual({})
+    expect('FMA1' in restored).toBe(false)
+  })
+
+  it('すべて再表示は hidden だけを解除し、他の指定を残す', () => {
+    const overrides = {
+      FMA1: { hidden: true },
+      FMA2: { hidden: true, opacity: 0.5 },
+      FMA3: { opacity: 0.15 },
+    }
+    expect(hiddenConceptIds(overrides)).toEqual(['FMA1', 'FMA2'])
+    const restored = restoreAllHiddenConcepts(overrides)
+    expect(restored).toEqual({ FMA2: { opacity: 0.5 }, FMA3: { opacity: 0.15 } })
+  })
+
+  it('非表示がなければ同じ参照を返す', () => {
+    const overrides = { FMA3: { opacity: 0.15 } }
+    expect(restoreAllHiddenConcepts(overrides)).toBe(overrides)
+    expect(restoreConceptHidden(overrides, 'FMA3')).toBe(overrides)
   })
 })
 

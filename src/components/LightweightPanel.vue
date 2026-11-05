@@ -21,6 +21,8 @@ const props = defineProps<{
   status: PreviewStatus | null
   selection: PreviewSelection | null
   display: PreviewDisplayState
+  /** まだ戻せる非表示操作の件数。0 なら「1つ戻す」を無効にする。 */
+  undoCount: number
 }>()
 
 const emit = defineEmits<{
@@ -35,6 +37,7 @@ const emit = defineEmits<{
   (event: 'fit-all'): void
   (event: 'set-focus-only', value: boolean): void
   (event: 'restore-hidden'): void
+  (event: 'undo-hidden'): void
   (event: 'reset-display'): void
   (event: 'set-detail', value: boolean): void
   (event: 'retry-detail'): void
@@ -274,6 +277,14 @@ function sideLabel(side: PreviewPart['side']): string {
         <button
           type="button"
           class="chip-button"
+          :disabled="undoCount === 0"
+          @click="emit('undo-hidden')"
+        >
+          1つ戻す
+        </button>
+        <button
+          type="button"
+          class="chip-button"
           :disabled="hiddenParts.length === 0"
           @click="emit('restore-hidden')"
         >
@@ -283,6 +294,7 @@ function sideLabel(side: PreviewPart['side']): string {
           表示設定を初期化
         </button>
       </div>
+      <p class="note">「表示設定を初期化」はこのモードの非表示設定も解除します。</p>
       <p class="note">皮膚は選択対象外です。筋肉だけをクリックで選べます。</p>
       <p v-if="bounds" class="note">
         配布 bounds: 幅 {{ (bounds.max[0] - bounds.min[0]).toFixed(0) }} mm / 高さ
@@ -341,6 +353,8 @@ function sideLabel(side: PreviewPart['side']): string {
           <span class="concept-name">{{ displayName(part) }}</span>
           <span class="concept-en">{{ part.name }}</span>
           <div class="concept-actions">
+            <span class="badge">{{ sideLabel(part.side) }}</span>
+            <span class="badge badge--id">{{ part.id }}</span>
             <button type="button" class="chip-button" @click="emit('toggle-hidden', part.label)">
               復帰
             </button>
@@ -350,6 +364,9 @@ function sideLabel(side: PreviewPart['side']): string {
           </div>
         </li>
       </ul>
+      <p v-if="hiddenParts.length > 0" class="note">
+        復帰しても「注目のみ表示」で隠れている場合は見えません。「全体表示」で解除してください。
+      </p>
     </section>
 
     <section class="panel-block">
@@ -546,7 +563,12 @@ function sideLabel(side: PreviewPart['side']): string {
         <li><span>ホイール / ピンチ</span>拡大・縮小</li>
         <li><span>右ドラッグ</span>平行移動</li>
         <li><span>クリック</span>筋肉の部位を選択</li>
+        <li><span>Shift＋クリック</span>筋肉を隠す</li>
       </ul>
+      <p class="note">
+        Shift＋クリックは隠すだけで、元に戻すときはこのパネルの「1つ戻す」または「復帰」を使います。
+        タップ操作では選択後に「非表示にする」ボタンを使ってください。
+      </p>
     </section>
 
     <section class="panel-block panel-block--credit">

@@ -88,6 +88,47 @@ export function cloneDisplayState(state: DisplayState): DisplayState {
   }
 }
 
+/** 明示的な非表示。すでに非表示なら同じ参照を返す（履歴を増やさないため）。 */
+export function hideConcept(
+  overrides: Record<string, ConceptOverride>,
+  conceptId: string,
+): Record<string, ConceptOverride> {
+  if (overrides[conceptId]?.hidden) return overrides
+  return { ...overrides, [conceptId]: { ...overrides[conceptId], hidden: true } }
+}
+
+/** hidden だけを外し、同じ override の opacity は保持する。空になったら削除する。 */
+export function restoreConceptHidden(
+  overrides: Record<string, ConceptOverride>,
+  conceptId: string,
+): Record<string, ConceptOverride> {
+  const current = overrides[conceptId]
+  if (!current?.hidden) return overrides
+  const next: ConceptOverride = { ...current }
+  delete next.hidden
+  const result = { ...overrides }
+  if (Object.keys(next).length === 0) delete result[conceptId]
+  else result[conceptId] = next
+  return result
+}
+
+/** 明示的に隠した概念だけを解除する。opacity などの指定は保持する。 */
+export function restoreAllHiddenConcepts(
+  overrides: Record<string, ConceptOverride>,
+): Record<string, ConceptOverride> {
+  const hiddenIds = hiddenConceptIds(overrides)
+  if (hiddenIds.length === 0) return overrides
+  let result = overrides
+  for (const conceptId of hiddenIds) result = restoreConceptHidden(result, conceptId)
+  return result
+}
+
+export function hiddenConceptIds(overrides: Record<string, ConceptOverride>): string[] {
+  return Object.entries(overrides)
+    .filter(([, override]) => override.hidden === true)
+    .map(([conceptId]) => conceptId)
+}
+
 export function clampOpacity(value: number): number {
   if (!Number.isFinite(value)) return 1
   return Math.min(1, Math.max(0, value))

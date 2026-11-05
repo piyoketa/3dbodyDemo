@@ -3,10 +3,12 @@ import {
   addFocusLabel,
   buildPreviewRenderPlan,
   createDefaultPreviewDisplayState,
+  hideLabel,
   previewPlanSignature,
   removeFocusLabel,
   resetPreviewDisplayState,
   resolvePreviewColorRole,
+  restoreHiddenLabel,
   restoreHiddenLabels,
   selectOverlayLabels,
   setDetailRequested,
@@ -88,6 +90,27 @@ describe('集合操作', () => {
     const requested = setDetailRequested(state({ selectedLabel: 1 }), true)
     expect(requested.detailRequested).toBe(true)
     expect(requested.selectedLabel).toBe(1)
+  })
+
+  it('明示的な hide は冪等で、重複した履歴を作らない', () => {
+    const first = hideLabel(state(), 4)
+    expect(first.hiddenLabels).toEqual([4])
+    const again = hideLabel(first, 4)
+    expect(again).toBe(first)
+  })
+
+  it('明示的な復帰は隠していなければ状態を変えない', () => {
+    const hidden = hideLabel(state(), 4)
+    expect(restoreHiddenLabel(hidden, 4).hiddenLabels).toEqual([])
+    const untouched = state()
+    expect(restoreHiddenLabel(untouched, 4)).toBe(untouched)
+  })
+
+  it('hide と復帰を繰り返しても他の集合を変えない', () => {
+    const base = state({ selectedLabel: 2, focusLabels: [2], focusOnly: true })
+    const hidden = hideLabel(base, 3)
+    const restored = restoreHiddenLabel(hidden, 3)
+    expect(restored).toEqual(base)
   })
 })
 

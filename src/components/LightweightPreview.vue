@@ -3,6 +3,7 @@ import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import {
   createLightweightPreview,
   type LightweightPreviewHandle,
+  type PreviewHideRequest,
   type PreviewSelection,
   type PreviewStatus,
 } from '../lib/createLightweightPreview'
@@ -18,6 +19,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   (event: 'status-change', status: PreviewStatus): void
   (event: 'selection-change', selection: PreviewSelection | null): void
+  (event: 'hide-request', request: PreviewHideRequest): void
   (event: 'notice', message: string): void
 }>()
 
@@ -35,6 +37,7 @@ onMounted(() => {
       display: props.display,
       onStatusChange: (status) => emit('status-change', status),
       onSelectionChange: (selection) => emit('selection-change', selection),
+      onHideRequest: (request) => emit('hide-request', request),
       onNotice: (message) => emit('notice', message),
     })
   } catch (error) {

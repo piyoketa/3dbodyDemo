@@ -169,6 +169,7 @@ function onOption(key: 'dimOthers' | 'focusOnly' | 'surfaceTransparency', event:
       <button type="button" class="action-button action-button--wide" @click="emit('reset-display')">
         表示設定を初期化
       </button>
+      <p class="note">初期化はこのモードの非表示設定も解除します。反対モードは変更しません。</p>
     </section>
   </div>
 </template>

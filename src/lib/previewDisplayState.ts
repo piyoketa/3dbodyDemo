@@ -64,11 +64,22 @@ export function toggleFocusLabel(state: PreviewDisplayState, label: number): Pre
     : addFocusLabel(state, label)
 }
 
-export function toggleHiddenLabel(state: PreviewDisplayState, label: number): PreviewDisplayState {
-  if (state.hiddenLabels.includes(label)) {
-    return { ...state, hiddenLabels: state.hiddenLabels.filter((entry) => entry !== label) }
-  }
+/** 明示的な非表示。すでに非表示なら同じ参照を返す（履歴を増やさないため）。 */
+export function hideLabel(state: PreviewDisplayState, label: number): PreviewDisplayState {
+  if (state.hiddenLabels.includes(label)) return state
   return { ...state, hiddenLabels: [...state.hiddenLabels, label] }
+}
+
+/** 明示的な復帰。隠していなければ同じ参照を返す。 */
+export function restoreHiddenLabel(state: PreviewDisplayState, label: number): PreviewDisplayState {
+  if (!state.hiddenLabels.includes(label)) return state
+  return { ...state, hiddenLabels: state.hiddenLabels.filter((entry) => entry !== label) }
+}
+
+export function toggleHiddenLabel(state: PreviewDisplayState, label: number): PreviewDisplayState {
+  return state.hiddenLabels.includes(label)
+    ? restoreHiddenLabel(state, label)
+    : hideLabel(state, label)
 }
 
 export function setFocusOnly(state: PreviewDisplayState, focusOnly: boolean): PreviewDisplayState {

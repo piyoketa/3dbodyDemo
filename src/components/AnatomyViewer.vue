@@ -4,6 +4,7 @@ import {
   createAnatomyViewer,
   type AnatomyViewerHandle,
   type FitOptions,
+  type ViewerHideRequest,
   type ViewerSelection,
   type ViewerStatus,
 } from '../lib/createAnatomyViewer'
@@ -16,6 +17,7 @@ const props = defineProps<{ catalog: AtlasCatalog; displayState: DisplayState }>
 const emit = defineEmits<{
   (event: 'status-change', status: ViewerStatus): void
   (event: 'selection-change', selection: ViewerSelection | null): void
+  (event: 'hide-request', request: ViewerHideRequest): void
   (event: 'notice', message: string): void
 }>()
 
@@ -32,6 +34,7 @@ onMounted(() => {
       displayState: props.displayState,
       onStatusChange: (status) => emit('status-change', status),
       onSelectionChange: (selection) => emit('selection-change', selection),
+      onHideRequest: (request) => emit('hide-request', request),
       onNotice: (message) => emit('notice', message),
     })
   } catch (error) {
