@@ -1,0 +1,243 @@
+{
+  "schemaVersion": 1,
+  "memos": [
+    {
+      "id": "symptom-1-left-serratus-pain",
+      "schemaVersion": 1,
+      "title": "症状1：左前鋸筋周辺の痛み",
+      "createdAt": "2026-11-07T00:00:00+09:00",
+      "updatedAt": "2026-11-07T00:51:42+09:00",
+      "painPoints": [
+        {
+          "id": "left-serratus-region",
+          "symptom": "左の前鋸筋周辺が痛い。特に首を右下に向けると痛みが出る。",
+          "regionLabel": "左前鋸筋周辺",
+          "anchor": null
+        }
+      ],
+      "relatedConceptIds": [
+        "FMA22728",
+        "FMA13382",
+        "FMA13384",
+        "FMA13399",
+        "FMA13337",
+        "FMA22425",
+        "FMA58776",
+        "FMA22544",
+        "FMA22552"
+      ],
+      "flow": [
+        {
+          "id": "splenius-capitis",
+          "label": "右頭板状筋",
+          "conceptIds": [
+            "FMA22728"
+          ],
+          "note": "左前鋸筋を通るSPLの表示経路では、頭頸部から上背部で交差するため右側を割り当てる。痛みが左だから頭板状筋も左とするのではない。"
+        },
+        {
+          "id": "rhomboids",
+          "label": "左菱形筋（大菱形筋・小菱形筋）",
+          "conceptIds": [
+            "FMA13382",
+            "FMA13384"
+          ],
+          "note": "左前鋸筋と同側の菱形筋を、大小の両パーツで表示。弱化という元の説明をこの経路に割り当てる。大小それぞれを個別評価したという意味ではない。"
+        },
+        {
+          "id": "serratus-anterior",
+          "label": "左前鋸筋",
+          "conceptIds": [
+            "FMA13399"
+          ],
+          "note": "ユーザーが明示した痛みの側を、経路の基準点とする。痛みの正確な表面位置は未指定。"
+        },
+        {
+          "id": "external-oblique",
+          "label": "左外腹斜筋",
+          "conceptIds": [
+            "FMA13337"
+          ],
+          "note": "前鋸筋と同側。腹部では白線を経由して右内腹斜筋へ交差する。元の弱化の説明を、この表示経路へ割り当てる。"
+        },
+        {
+          "id": "internal-oblique",
+          "label": "右内腹斜筋（形状未収録）",
+          "conceptIds": [],
+          "note": "左外腹斜筋から反対側の右内腹斜筋へ交差し、右骨盤へ進む。図と公式解説に沿って省略されていた段階を補った。BodyParts3Dのローカル概念一覧・ELEMENT対応・GLB部位一覧に形状を確認できず、架空のIDや別筋は割り当てない。"
+        },
+        {
+          "id": "tensor-fasciae-latae",
+          "label": "右大腿筋膜張筋",
+          "conceptIds": [
+            "FMA22425"
+          ],
+          "note": "右内腹斜筋から右骨盤へ進む表示経路の続き。脚の外側が硬いという説明を、この経路の右側へ割り当てる。"
+        },
+        {
+          "id": "iliotibial-tract",
+          "label": "右腸脛靭帯",
+          "conceptIds": [
+            "FMA58776"
+          ],
+          "note": "右大腿筋膜張筋に続く同側の筋膜組織。公式元データのFJ1423を公開カタログへ追加済み。筋肉そのものではない。"
+        },
+        {
+          "id": "tibialis-anterior",
+          "label": "右前脛骨筋",
+          "conceptIds": [
+            "FMA22544"
+          ],
+          "note": "右腸脛靭帯から同じ右下肢の前脛骨筋へ続く。元の「脛の筋肉」の表示上の代表として硬い筋に設定。脛の全筋が前脛骨筋だけである、または個別評価が済んだという意味ではない。"
+        },
+        {
+          "id": "fibularis-longus",
+          "label": "右長腓骨筋",
+          "conceptIds": [
+            "FMA22552"
+          ],
+          "note": "右足底のアーチを介して同じ右下肢の前脛骨筋とつながる。原文の長緋骨筋を長腓骨筋へ正規化。症状1では硬さ・弱化の指定を追加しない。"
+        }
+      ],
+      "relationship": {
+        "kind": "sequence",
+        "groups": [
+          {
+            "id": "tight-shin",
+            "label": "硬い筋肉：右前脛骨筋（脛の代表）",
+            "conceptIds": [
+              "FMA22544"
+            ],
+            "note": "ほぐす対象とされた脛の筋肉を、SPL表示経路の右前脛骨筋で代表する。個別筋の評価結果ではなく、表示用の具体化。"
+          },
+          {
+            "id": "tight-tfl",
+            "label": "硬い筋肉：右大腿筋膜張筋",
+            "conceptIds": [
+              "FMA22425"
+            ],
+            "note": "左前鋸筋から腹部で交差して右下肢へ進むSPL経路に、元の硬さの説明を割り当てる。"
+          },
+          {
+            "id": "weak-oblique",
+            "label": "弱い筋肉：左外腹斜筋",
+            "conceptIds": [
+              "FMA13337"
+            ],
+            "note": "左前鋸筋と同側の外腹斜筋へ元の弱化の説明を割り当てる。"
+          },
+          {
+            "id": "weak-rhomboids",
+            "label": "弱い筋肉：左菱形筋（大・小）",
+            "conceptIds": [
+              "FMA13382",
+              "FMA13384"
+            ],
+            "note": "菱形筋という説明を大小の両パーツに展開。両方について個別の筋力評価が済んだという意味ではない。"
+          },
+          {
+            "id": "pain-region",
+            "label": "左前鋸筋周辺の痛み",
+            "conceptIds": [
+              "FMA13399"
+            ],
+            "note": "症状が出る領域。痛み位置の星印はユーザーが表面を指定した後に表示する。"
+          }
+        ],
+        "relations": [
+          {
+            "id": "shin-to-pain",
+            "fromGroupId": "tight-shin",
+            "toGroupId": "pain-region",
+            "kind": "hypothesis",
+            "directed": true,
+            "note": "脛の筋肉の硬さが、共有されたつながりを介して前鋸筋周辺の痛みに関係しているのではないか、というトレーナーの仮説。"
+          },
+          {
+            "id": "tfl-to-pain",
+            "fromGroupId": "tight-tfl",
+            "toGroupId": "pain-region",
+            "kind": "hypothesis",
+            "directed": true,
+            "note": "大腿筋膜張筋の硬さによる引っ張りが痛みに関係しているのではないか、という説明の記録。"
+          },
+          {
+            "id": "oblique-to-load",
+            "fromGroupId": "weak-oblique",
+            "toGroupId": "pain-region",
+            "kind": "hypothesis",
+            "directed": true,
+            "note": "外腹斜筋の弱化によって、他の筋肉に負荷がかかっている可能性。"
+          },
+          {
+            "id": "rhomboids-to-load",
+            "fromGroupId": "weak-rhomboids",
+            "toGroupId": "pain-region",
+            "kind": "hypothesis",
+            "directed": true,
+            "note": "菱形筋の弱化によって、他の筋肉に負荷がかかっている可能性。"
+          }
+        ]
+      },
+      "tightConceptIds": [
+        "FMA22544",
+        "FMA22425"
+      ],
+      "weakConceptIds": [
+        "FMA13337",
+        "FMA13382",
+        "FMA13384"
+      ],
+      "pathwayTitle": "スパイラル・ライン（SPL）：左前鋸筋を通る経路",
+      "pathwayExplanation": "右頭板状筋から上背部で左へ交差し、左菱形筋（大・小）→左前鋸筋→左外腹斜筋へ進む。腹部で右内腹斜筋へ交差し、右大腿筋膜張筋→右腸脛靭帯→右前脛骨筋→右長腓骨筋へ続く。足底を回る部分は同じ右脚内の前面から外側への連続であり、反対の脚へ渡る交差ではない。ここでは元の症状1で共有された範囲までを表示し、SPL全周を網羅するものとはしない。右内腹斜筋は左右を特定済みだが形状未収録のため文章のみ。",
+      "overallNote": "脛の筋肉と脚の外側（大腿筋膜張筋）が硬く、その引っ張りが左前鋸筋周辺の痛みに関係するのではないか、というトレーナーの仮説。左前鋸筋を基準にSPLの交差をたどり、ほぐす対象を右前脛骨筋（脛の代表）・右大腿筋膜張筋、鍛える対象を左外腹斜筋・左菱形筋（大・小）へ具体化した。左右と各パーツの状態は、経路を表示するための割り当てであり、個別の硬さ・筋力評価を新たに確認したものではない。痛みの正確な位置は未設定。",
+      "provenance": "ユーザーが共有したパーソナルトレーナーからの説明を記録。説明を受けた日は未記録。JSON作成日：2026-11-07。2026-11-07更新：ユーザー依頼に基づき、添付らせん図とAnatomy Trains公式資料から経路の左右を復元し、既存FMAへ割り当てた。",
+      "camera": {
+        "position": [
+          1600,
+          1150,
+          -2200
+        ],
+        "target": [
+          0,
+          900,
+          0
+        ]
+      },
+      "assignmentBasis": {
+        "type": "anatomical-route-inference",
+        "anchor": "左前鋸筋（ユーザー指定）",
+        "crossings": [
+          "右頭板状筋→左菱形筋（上背部）",
+          "左外腹斜筋→右内腹斜筋（腹部）"
+        ],
+        "scope": "経路の左右を資料から復元。硬さ・弱さの配列はその経路に元の説明を対応させた表示用設定。",
+        "unavailableStructures": [
+          "右内腹斜筋：左右は特定済み、形状未収録"
+        ]
+      },
+      "sourceReferences": [
+        {
+          "title": "Anatomy Trains: The Spiral Line",
+          "url": "https://watch.anatomytrains.com/the-spiral-line",
+          "use": "上背部・腹部での交差と、後方の脊柱起立筋へは同側・反対側の両方へ戻り得るという説明"
+        },
+        {
+          "title": "Tom Myers: Our Three Rotational Muscle Systems",
+          "url": "https://www.abmp.com/Massage-and-Bodywork-Magazine/Issues/mayjune-2024/our-three-rotational-muscle-systems",
+          "use": "頭部と反対側の肩甲帯、外腹斜筋と反対側の内腹斜筋への交差"
+        },
+        {
+          "title": "Anatomy Trains: Leg and jump rope dissection",
+          "url": "https://www.anatomytrains.com/wp-content/uploads/2012/07/dissection.pdf",
+          "use": "大腿筋膜張筋・腸脛靭帯・前脛骨筋・長腓骨筋・大腿二頭筋という下肢の連続"
+        },
+        {
+          "title": "Tom Myers: Anatomy Art Series #1, The Adductor Magnus",
+          "url": "https://www.anatomytrains.com/blog/2016/04/12/adductor-magnus/",
+          "use": "大腿二頭筋の長頭と短頭は別パーツとして扱う。短頭を含めるのはユーザー指定の表示範囲"
+        }
+      ]
+    }
+  ]
+}

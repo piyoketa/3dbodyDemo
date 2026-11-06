@@ -1,0 +1,193 @@
+{
+  "schemaVersion": 1,
+  "memos": [
+    {
+      "id": "symptom-2-left-back-extension-pain",
+      "schemaVersion": 1,
+      "title": "症状2：上を向くと左背部が痛い",
+      "createdAt": "2026-11-07T00:00:00+09:00",
+      "updatedAt": "2026-11-07T00:51:42+09:00",
+      "painPoints": [
+        {
+          "id": "left-upper-back-region",
+          "symptom": "首を上に向けると、左の脊柱起立筋群（菱形筋のあたり）が痛い。",
+          "regionLabel": "左背部・菱形筋付近と表現された領域",
+          "anchor": null
+        }
+      ],
+      "relatedConceptIds": [
+        "FMA22544",
+        "FMA22552",
+        "FMA45888",
+        "FMA45891",
+        "FMA22741",
+        "FMA22743",
+        "FMA22745",
+        "FMA22753",
+        "FMA22756",
+        "FMA22758",
+        "FMA22780"
+      ],
+      "flow": [
+        {
+          "id": "tibialis-anterior",
+          "label": "右前脛骨筋",
+          "conceptIds": [
+            "FMA22544"
+          ],
+          "note": "ユーザーが症状2の下肢は右脚と確認。右下肢の前面から足底を回る経路を表示。この症状では硬い筋の指定には含めない。"
+        },
+        {
+          "id": "fibularis-longus",
+          "label": "右長腓骨筋",
+          "conceptIds": [
+            "FMA22552"
+          ],
+          "note": "右脚とのユーザー確認に基づく。右前脛骨筋から足底を介して右下腿外側へ続く。元の説明で硬い筋に指定された。"
+        },
+        {
+          "id": "biceps-femoris",
+          "label": "右大腿二頭筋（長頭・短頭）",
+          "conceptIds": [
+            "FMA45888",
+            "FMA45891"
+          ],
+          "note": "ユーザー指定に従って右の長頭・短頭を両方含める。両頭は別ELEMENT。骨盤側への説明の主経路は長頭で、短頭を長頭と同じ起始・付着の連続とみなさない。"
+        },
+        {
+          "id": "erector-spinae",
+          "label": "左脊柱起立筋群（収録7パーツ）",
+          "conceptIds": [
+            "FMA22741",
+            "FMA22743",
+            "FMA22745",
+            "FMA22753",
+            "FMA22756",
+            "FMA22758",
+            "FMA22780"
+          ],
+          "note": "ユーザー指定の左背部を表示。左の腰・胸・頸腸肋筋、胸・頭・頸最長筋、胸棘筋を含める。右大腿二頭筋から仙結節靭帯・仙骨周囲筋膜を経て左背部へ戻る関係として記録。公式説明では後方の戻りは同側・反対側の両方があり、今回は右脚・左背部というユーザー情報で選択。菱形筋は脊柱起立筋の構成筋に含めない。"
+        }
+      ],
+      "relationship": {
+        "kind": "sequence",
+        "groups": [
+          {
+            "id": "tight-fibularis",
+            "label": "硬い筋肉：右長腓骨筋",
+            "conceptIds": [
+              "FMA22552"
+            ],
+            "note": "元の硬さの説明と、右脚というユーザー確認に基づき割り当て。"
+          },
+          {
+            "id": "tight-biceps",
+            "label": "硬い筋肉：右大腿二頭筋（長頭・短頭）",
+            "conceptIds": [
+              "FMA45888",
+              "FMA45891"
+            ],
+            "note": "右脚という確認と、長頭・短頭を両方対象にするユーザー指定に基づき割り当て。"
+          },
+          {
+            "id": "pain-region",
+            "label": "左背部の痛み・左脊柱起立筋群",
+            "conceptIds": [
+              "FMA22741",
+              "FMA22743",
+              "FMA22745",
+              "FMA22753",
+              "FMA22756",
+              "FMA22758",
+              "FMA22780"
+            ],
+            "note": "脊柱起立筋群として収録された左側7パーツを表示。筋群の表示範囲であり、7筋すべてが痛いという意味ではない。表面の痛み位置は未指定。"
+          }
+        ],
+        "relations": [
+          {
+            "id": "fibularis-biceps",
+            "fromGroupId": "tight-fibularis",
+            "toGroupId": "tight-biceps",
+            "kind": "association",
+            "directed": false,
+            "note": "共有された経路の中で、両者が硬いと説明された組み合わせ。"
+          },
+          {
+            "id": "fibularis-to-back",
+            "fromGroupId": "tight-fibularis",
+            "toGroupId": "pain-region",
+            "kind": "hypothesis",
+            "directed": true,
+            "note": "長腓骨筋の硬さによる引っ張りが、背部の痛みに関係している可能性という説明。"
+          },
+          {
+            "id": "biceps-to-back",
+            "fromGroupId": "tight-biceps",
+            "toGroupId": "pain-region",
+            "kind": "hypothesis",
+            "directed": true,
+            "note": "大腿二頭筋の硬さによる引っ張りが、背部の痛みに関係している可能性という説明。"
+          }
+        ]
+      },
+      "tightConceptIds": [
+        "FMA22552",
+        "FMA45888",
+        "FMA45891"
+      ],
+      "weakConceptIds": [],
+      "pathwayTitle": "SPL後方の関連：右下肢から左脊柱起立筋群へ",
+      "pathwayExplanation": "右前脛骨筋→右長腓骨筋→右大腿二頭筋（長頭・短頭）→左脊柱起立筋群として表示。SPLの下肢ループを参考に、右脚と左背部というユーザー情報を対応づけた。公式資料では骨盤から脊柱起立筋筋膜へ戻る側は姿勢や活動で変わるため、反対側への接続を全員共通の固定ルールとしない。大腿二頭筋短頭はユーザー指定の表示対象として含め、長頭と同じ骨盤への接続を持つとは説明しない。",
+      "overallNote": "首を上に向けると左背部が痛む。右長腓骨筋から右大腿二頭筋が硬く、その引っ張りが左脊柱起立筋群の痛みに関係するのではないか、というトレーナーの説明を記録。下肢は右脚とユーザーが確認した。ほぐす対象は右長腓骨筋・右大腿二頭筋の長頭と短頭。弱い筋の指定はない。脊柱起立筋は左側の収録7パーツに展開したが、個別の痛む筋を確定するものではない。",
+      "provenance": "ユーザーが共有したパーソナルトレーナーからの説明を記録。説明を受けた日は未記録。JSON作成日：2026-11-07。2026-11-07更新：ユーザーが症状2の下肢は右脚と確認。大腿二頭筋は長頭・短頭の両方を表示する指定に基づき割り当てた。",
+      "camera": {
+        "position": [
+          1200,
+          1150,
+          -2500
+        ],
+        "target": [
+          0,
+          900,
+          0
+        ]
+      },
+      "assignmentBasis": {
+        "type": "user-confirmed-side-with-anatomical-reference",
+        "confirmedByUser": [
+          "症状2の下肢は右脚",
+          "大腿二頭筋は長頭と短頭の両方を対象にする",
+          "痛みは左背部"
+        ],
+        "posteriorReturn": "右下肢から左背部へ戻る関係として記録。左右どちらへ戻るかはSPL図だけから一意には決まらない。",
+        "erectorScope": "左腸肋筋3部・左最長筋3部・左胸棘筋の収録7パーツ",
+        "unavailableStructures": [
+          "仙結節靭帯・仙骨筋膜は接続説明のみ。形状未収録。"
+        ]
+      },
+      "sourceReferences": [
+        {
+          "title": "Anatomy Trains: The Spiral Line",
+          "url": "https://watch.anatomytrains.com/the-spiral-line",
+          "use": "上背部・腹部での交差と、後方の脊柱起立筋へは同側・反対側の両方へ戻り得るという説明"
+        },
+        {
+          "title": "Tom Myers: Our Three Rotational Muscle Systems",
+          "url": "https://www.abmp.com/Massage-and-Bodywork-Magazine/Issues/mayjune-2024/our-three-rotational-muscle-systems",
+          "use": "頭部と反対側の肩甲帯、外腹斜筋と反対側の内腹斜筋への交差"
+        },
+        {
+          "title": "Anatomy Trains: Leg and jump rope dissection",
+          "url": "https://www.anatomytrains.com/wp-content/uploads/2012/07/dissection.pdf",
+          "use": "大腿筋膜張筋・腸脛靭帯・前脛骨筋・長腓骨筋・大腿二頭筋という下肢の連続"
+        },
+        {
+          "title": "Tom Myers: Anatomy Art Series #1, The Adductor Magnus",
+          "url": "https://www.anatomytrains.com/blog/2016/04/12/adductor-magnus/",
+          "use": "大腿二頭筋の長頭と短頭は別パーツとして扱う。短頭を含めるのはユーザー指定の表示範囲"
+        }
+      ]
+    }
+  ]
+}

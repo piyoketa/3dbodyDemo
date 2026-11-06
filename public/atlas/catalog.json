@@ -1,6 +1,6 @@
 {
   "meta": {
-    "generatedAt": "2026-11-03T13:48:24.118Z",
+    "generatedAt": "2026-11-06T15:49:28.421Z",
     "generator": "scripts/prepare-atlas.mjs",
     "source": {
       "database": "BodyParts3D",
@@ -36,20 +36,20 @@
       {
         "role": "systems",
         "path": "data/curation/systems.json",
-        "sha256": "269ac510f28fb300f0d295fe8d44af0e9cbdf3b44e1b53d5ecf9db292a326435",
-        "bytes": 1570
+        "sha256": "27b725f9fd66b9ee5c8928966fc53d4d29daac568a8dc910354fdaa7c147f57e",
+        "bytes": 2563
       },
       {
         "role": "regions",
         "path": "data/curation/regions.json",
-        "sha256": "fd582112a099bf1632b5f50d42eab59a90ca9805ad32352eb69fb3c050c73a6d",
-        "bytes": 5068
+        "sha256": "979898041be04b72e1009322bed4b713a0aa08f6e07d730685c8c41ead04ba99",
+        "bytes": 5088
       },
       {
         "role": "muscleDepth",
         "path": "data/curation/muscle-depth.json",
-        "sha256": "c425833c6ffb74cc4cf477c17d0e9486d5a171f4861db7b39a708425260fda1e",
-        "bytes": 11907
+        "sha256": "fa74c145880c20950e73cde497f5bea36f5525895208b3cf24f6e9be2b29c88a",
+        "bytes": 12070
       },
       {
         "role": "knownGaps",
@@ -60,27 +60,27 @@
     ],
     "models": {
       "directory": "public/models/atlas",
-      "elementCount": 632,
-      "totalBytes": 216485483,
-      "totalVertices": 1951099,
-      "totalTriangles": 2846312
+      "elementCount": 638,
+      "totalBytes": 221498408,
+      "totalVertices": 1995011,
+      "totalTriangles": 2915932
     },
     "counts": {
-      "concepts": 606,
-      "elements": 632,
-      "bytes": 216485483,
-      "vertices": 1951099,
-      "triangles": 2846312,
+      "concepts": 612,
+      "elements": 638,
+      "bytes": 221498408,
+      "vertices": 1995011,
+      "triangles": 2915932,
       "systems": [
         {
           "id": "muscle",
           "labelJa": "筋肉",
-          "concepts": 380,
-          "elements": 403,
-          "bytes": 181315733,
-          "vertices": 1656047,
-          "triangles": 2311852,
-          "recordedInSubtree": 666
+          "concepts": 386,
+          "elements": 409,
+          "bytes": 186328658,
+          "vertices": 1699959,
+          "triangles": 2381472,
+          "recordedInSubtree": 675
         },
         {
           "id": "skeleton",
@@ -105,7 +105,7 @@
       ]
     },
     "curation": {
-      "systemBasis": "BodyParts3D 公式の isa_inclusion_relation_list.txt が示す IS-A 階層の部分木を、系統の根として採用する。名称の正規表現ではなく階層関係で判定する。筋頭部 (head of muscle organ) と筋の区域 (zone of muscle organ) は IS-A 上 muscle organ の下に置かれていないため、明示的に別の根として追加する。",
+      "systemBasis": "BodyParts3D 公式の isa_inclusion_relation_list.txt が示す IS-A 階層の部分木を、系統の根として採用する。名称の正規表現ではなく階層関係で判定する。筋頭部・筋区域を別の根として追加し、zone of trapeziusからの親子関係が欠落する僧帽筋の上行部・下行部も公式IDを根として補う。腸脛靭帯は筋肉ではなく筋膜組織だが、筋筋膜のつながりを表示するためmuscle表示系統へ明示的に含める。",
       "regionBasis": "筋肉の身体領域は IS-A 階層の「muscle of ...」祖先名（公式構造）から決める。筋頭部・筋区域はその祖先を持たないため、まず同名の基底筋概念の領域を引き、それでも決まらない場合だけ下の明示トークン表を使う。骨格は IS-A に領域の階層がないため、公式の英語名に含まれる骨名トークンとの明示対応で決める。トークンは長いものから順に評価する。",
       "depthBasis": "表層 (superficial) は、皮下の浅筋膜の直下にあり体表から触知できる第1層の筋とした。深層 (deep) はより深い層にある筋、mixed は層が混在する筋とした。標準的な体表解剖・肉眼解剖の記載に基づく明示対応であり、名称の正規表現から層を決定しない。ここに無い筋は unknown（未分類）として扱い、UI に件数を表示する。"
     }
@@ -7701,6 +7701,58 @@
         "name": "official:基底概念 FMA32631 の漢字に左右を付加"
       }
     },
+    "FMA33581": {
+      "id": "FMA33581",
+      "representationId": "BP5638",
+      "englishName": "ascending part of right trapezius",
+      "japaneseName": "右上行部",
+      "aliases": [
+        "僧帽筋の下部"
+      ],
+      "side": "right",
+      "regions": [
+        "back"
+      ],
+      "systemIds": [
+        "muscle"
+      ],
+      "elementIds": [
+        "FJ1520"
+      ],
+      "depth": "superficial",
+      "classification": {
+        "system": "isa_inclusion_relation_list.txt の IS-A 部分木 (muscle)",
+        "region": "regions.json fallbackTokens:trapezius",
+        "depth": "muscle-depth.json:trapezius (基底筋名)",
+        "name": "official:基底概念 FMA32555 の漢字に左右を付加"
+      }
+    },
+    "FMA33583": {
+      "id": "FMA33583",
+      "representationId": "BP8225",
+      "englishName": "ascending part of left trapezius",
+      "japaneseName": "左上行部",
+      "aliases": [
+        "僧帽筋の下部"
+      ],
+      "side": "left",
+      "regions": [
+        "back"
+      ],
+      "systemIds": [
+        "muscle"
+      ],
+      "elementIds": [
+        "FJ1520M"
+      ],
+      "depth": "superficial",
+      "classification": {
+        "system": "isa_inclusion_relation_list.txt の IS-A 部分木 (muscle)",
+        "region": "regions.json fallbackTokens:trapezius",
+        "depth": "muscle-depth.json:trapezius (基底筋名)",
+        "name": "official:基底概念 FMA32555 の漢字に左右を付加"
+      }
+    },
     "FMA33584": {
       "id": "FMA33584",
       "representationId": "BP5610",
@@ -7753,6 +7805,58 @@
         "region": "regions.json fallbackTokens:trapezius",
         "depth": "muscle-depth.json:trapezius (基底筋名)",
         "name": "official:基底概念 FMA32556 の漢字に左右を付加"
+      }
+    },
+    "FMA33586": {
+      "id": "FMA33586",
+      "representationId": "BP5636",
+      "englishName": "descending part of right trapezius",
+      "japaneseName": "右上行部",
+      "aliases": [
+        "僧帽筋の下部"
+      ],
+      "side": "right",
+      "regions": [
+        "back"
+      ],
+      "systemIds": [
+        "muscle"
+      ],
+      "elementIds": [
+        "FJ1521"
+      ],
+      "depth": "superficial",
+      "classification": {
+        "system": "isa_inclusion_relation_list.txt の IS-A 部分木 (muscle)",
+        "region": "regions.json fallbackTokens:trapezius",
+        "depth": "muscle-depth.json:trapezius (基底筋名)",
+        "name": "official:基底概念 FMA32557 の漢字に左右を付加"
+      }
+    },
+    "FMA33587": {
+      "id": "FMA33587",
+      "representationId": "BP8267",
+      "englishName": "descending part of left trapezius",
+      "japaneseName": "左上行部",
+      "aliases": [
+        "僧帽筋の下部"
+      ],
+      "side": "left",
+      "regions": [
+        "back"
+      ],
+      "systemIds": [
+        "muscle"
+      ],
+      "elementIds": [
+        "FJ1521M"
+      ],
+      "depth": "superficial",
+      "classification": {
+        "system": "isa_inclusion_relation_list.txt の IS-A 部分木 (muscle)",
+        "region": "regions.json fallbackTokens:trapezius",
+        "depth": "muscle-depth.json:trapezius (基底筋名)",
+        "name": "official:基底概念 FMA32557 の漢字に左右を付加"
       }
     },
     "FMA34680": {
@@ -14237,6 +14341,54 @@
         "name": "official:基底概念 FMA54736 の漢字に左右を付加"
       }
     },
+    "FMA58776": {
+      "id": "FMA58776",
+      "representationId": "BP5628",
+      "englishName": "right iliotibial tract",
+      "japaneseName": "右腸脛靱帯",
+      "aliases": [],
+      "side": "right",
+      "regions": [
+        "lower-limb"
+      ],
+      "systemIds": [
+        "muscle"
+      ],
+      "elementIds": [
+        "FJ1423"
+      ],
+      "depth": "superficial",
+      "classification": {
+        "system": "isa_inclusion_relation_list.txt の IS-A 部分木 (muscle)",
+        "region": "基底筋 FMA51048 の領域",
+        "depth": "muscle-depth.json:iliotibial tract",
+        "name": "official:基底概念 FMA51048 の漢字に左右を付加"
+      }
+    },
+    "FMA58777": {
+      "id": "FMA58777",
+      "representationId": "BP8856",
+      "englishName": "left iliotibial tract",
+      "japaneseName": "左腸脛靱帯",
+      "aliases": [],
+      "side": "left",
+      "regions": [
+        "lower-limb"
+      ],
+      "systemIds": [
+        "muscle"
+      ],
+      "elementIds": [
+        "FJ1423M"
+      ],
+      "depth": "superficial",
+      "classification": {
+        "system": "isa_inclusion_relation_list.txt の IS-A 部分木 (muscle)",
+        "region": "基底筋 FMA51048 の領域",
+        "depth": "muscle-depth.json:iliotibial tract",
+        "name": "official:基底概念 FMA51048 の漢字に左右を付加"
+      }
+    },
     "FMA65014": {
       "id": "FMA65014",
       "representationId": "BP5008",
@@ -16455,6 +16607,34 @@
       "bytes": 236600,
       "vertexCount": 2452,
       "triangleCount": 2862
+    },
+    "FJ1423": {
+      "id": "FJ1423",
+      "url": "models/atlas/FJ1423.obj",
+      "sourceFile": "isa_BP3D_4.0_obj_99/FJ1423.obj",
+      "conceptIds": [
+        "FMA58776"
+      ],
+      "systemIds": [
+        "muscle"
+      ],
+      "bytes": 1165444,
+      "vertexCount": 9425,
+      "triangleCount": 17172
+    },
+    "FJ1423M": {
+      "id": "FJ1423M",
+      "url": "models/atlas/FJ1423M.obj",
+      "sourceFile": "isa_BP3D_4.0_obj_99/FJ1423M.obj",
+      "conceptIds": [
+        "FMA58777"
+      ],
+      "systemIds": [
+        "muscle"
+      ],
+      "bytes": 1157824,
+      "vertexCount": 9425,
+      "triangleCount": 17172
     },
     "FJ1425": {
       "id": "FJ1425",
@@ -18779,6 +18959,62 @@
       "bytes": 148069,
       "vertexCount": 1717,
       "triangleCount": 1538
+    },
+    "FJ1520": {
+      "id": "FJ1520",
+      "url": "models/atlas/FJ1520.obj",
+      "sourceFile": "isa_BP3D_4.0_obj_99/FJ1520.obj",
+      "conceptIds": [
+        "FMA33581"
+      ],
+      "systemIds": [
+        "muscle"
+      ],
+      "bytes": 812371,
+      "vertexCount": 7533,
+      "triangleCount": 10530
+    },
+    "FJ1520M": {
+      "id": "FJ1520M",
+      "url": "models/atlas/FJ1520M.obj",
+      "sourceFile": "isa_BP3D_4.0_obj_99/FJ1520M.obj",
+      "conceptIds": [
+        "FMA33583"
+      ],
+      "systemIds": [
+        "muscle"
+      ],
+      "bytes": 807078,
+      "vertexCount": 7507,
+      "triangleCount": 10530
+    },
+    "FJ1521": {
+      "id": "FJ1521",
+      "url": "models/atlas/FJ1521.obj",
+      "sourceFile": "isa_BP3D_4.0_obj_99/FJ1521.obj",
+      "conceptIds": [
+        "FMA33586"
+      ],
+      "systemIds": [
+        "muscle"
+      ],
+      "bytes": 537515,
+      "vertexCount": 5023,
+      "triangleCount": 7108
+    },
+    "FJ1521M": {
+      "id": "FJ1521M",
+      "url": "models/atlas/FJ1521M.obj",
+      "sourceFile": "isa_BP3D_4.0_obj_99/FJ1521M.obj",
+      "conceptIds": [
+        "FMA33587"
+      ],
+      "systemIds": [
+        "muscle"
+      ],
+      "bytes": 532693,
+      "vertexCount": 4999,
+      "triangleCount": 7108
     },
     "FJ1522": {
       "id": "FJ1522",
@@ -23997,8 +24233,12 @@
     "FMA32657",
     "FMA32658",
     "FMA32659",
+    "FMA33581",
+    "FMA33583",
     "FMA33584",
     "FMA33585",
+    "FMA33586",
+    "FMA33587",
     "FMA34680",
     "FMA34681",
     "FMA34682",
@@ -24266,6 +24506,8 @@
     "FMA53656",
     "FMA54737",
     "FMA54738",
+    "FMA58776",
+    "FMA58777",
     "FMA65014",
     "FMA65015",
     "FMA65016",
@@ -24408,6 +24650,8 @@
     "FJ1421M",
     "FJ1422",
     "FJ1422M",
+    "FJ1423",
+    "FJ1423M",
     "FJ1425",
     "FJ1425M",
     "FJ1426",
@@ -24574,6 +24818,10 @@
     "FJ1517M",
     "FJ1518",
     "FJ1518M",
+    "FJ1520",
+    "FJ1520M",
+    "FJ1521",
+    "FJ1521M",
     "FJ1522",
     "FJ1522M",
     "FJ1524",
@@ -25853,6 +26101,22 @@
       127.3,
       -46.4,
       958
+    ],
+    "FJ1423": [
+      -162.5,
+      -113.4,
+      314.3,
+      -91.8,
+      -32.6,
+      945.2
+    ],
+    "FJ1423M": [
+      91.8,
+      -113.4,
+      314.3,
+      162.5,
+      -32.6,
+      945.2
     ],
     "FJ1425": [
       -128.4,
@@ -27181,6 +27445,38 @@
       229.5,
       -47.4,
       1043.4
+    ],
+    "FJ1520": [
+      -148.6,
+      -47,
+      1054,
+      3.3,
+      24.5,
+      1343
+    ],
+    "FJ1520M": [
+      -3.3,
+      -47,
+      1054,
+      148.6,
+      24.5,
+      1343
+    ],
+    "FJ1521": [
+      -130.8,
+      -100.7,
+      1340.6,
+      3.5,
+      -7.6,
+      1506.2
+    ],
+    "FJ1521M": [
+      -3.5,
+      -100.7,
+      1340.6,
+      130.8,
+      -7.6,
+      1506.2
     ],
     "FJ1522": [
       -38.9,

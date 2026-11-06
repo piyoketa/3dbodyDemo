@@ -2,18 +2,25 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import {
   createLightweightPreview,
+  type ConnectionViewStatus,
   type LightweightPreviewHandle,
   type PreviewHideRequest,
   type PreviewSelection,
   type PreviewStatus,
+  type SurfacePick,
 } from '../lib/createLightweightPreview'
 import type { PreviewManifest } from '../lib/lightweightParts'
 import type { PreviewDisplayState } from '../lib/previewDisplayState'
 import type { ViewDirection } from '../lib/anatomicalDirections'
+import type { AtlasCatalog } from '../lib/anatomyModels'
+import type { ConnectionViewRequest } from '../lib/connectionRenderPlan'
+import type { PositionedAnnotation } from '../lib/connectionAnnotations'
 
 const props = defineProps<{
   manifest: PreviewManifest
   display: PreviewDisplayState
+  catalog?: AtlasCatalog
+  connectionView?: ConnectionViewRequest | null
 }>()
 
 const emit = defineEmits<{
@@ -21,6 +28,10 @@ const emit = defineEmits<{
   (event: 'selection-change', selection: PreviewSelection | null): void
   (event: 'hide-request', request: PreviewHideRequest): void
   (event: 'notice', message: string): void
+  (event: 'connection-status', status: ConnectionViewStatus): void
+  (event: 'annotations-change', items: PositionedAnnotation[]): void
+  (event: 'surface-pick', pick: SurfacePick): void
+  (event: 'concept-select', conceptIds: string[]): void
 }>()
 
 const container = ref<HTMLDivElement | null>(null)
@@ -34,11 +45,17 @@ onMounted(() => {
     viewer.value = createLightweightPreview({
       container: element,
       manifest: props.manifest,
+      catalog: props.catalog,
       display: props.display,
+      connectionView: props.connectionView ?? null,
       onStatusChange: (status) => emit('status-change', status),
       onSelectionChange: (selection) => emit('selection-change', selection),
       onHideRequest: (request) => emit('hide-request', request),
       onNotice: (message) => emit('notice', message),
+      onConnectionStatusChange: (status) => emit('connection-status', status),
+      onAnnotationsChange: (items) => emit('annotations-change', items),
+      onSurfacePick: (pick) => emit('surface-pick', pick),
+      onConceptSelect: (conceptIds) => emit('concept-select', conceptIds),
     })
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error)
@@ -55,12 +72,29 @@ watch(
   { deep: true },
 )
 
+watch(
+  () => props.connectionView,
+  (next) => viewer.value?.applyConnectionView(next ?? null),
+)
+
 onBeforeUnmount(() => {
   viewer.value?.dispose()
   viewer.value = null
 })
 
 defineExpose({
+  applyConnectionView: (view: ConnectionViewRequest | null) =>
+    viewer.value?.applyConnectionView(view),
+  setPainPickMode: (active: boolean) => viewer.value?.setPainPickMode(active),
+  getCameraPose: () =>
+    viewer.value?.getCameraPose() ?? { position: [0, 900, -2400], target: [0, 900, 0] },
+  setCameraPose: (pose: { position: [number, number, number]; target: [number, number, number] }) =>
+    viewer.value?.setCameraPose(pose),
+  fitConnectionElements: (elementIds: readonly string[]) =>
+    viewer.value?.fitConnectionElements(elementIds),
+  retryConnectionDetails: () => viewer.value?.retryConnectionDetails(),
+  getConnectionStats: () =>
+    viewer.value?.getConnectionStats() ?? { cachedBytes: 0, cachedElements: 0, detailElements: 0 },
   fitFocus: () => viewer.value?.fitFocus(),
   fitPart: (label: number) => viewer.value?.fitPart(label),
   fitAll: (options?: { direction?: ViewDirection; animate?: boolean }) =>

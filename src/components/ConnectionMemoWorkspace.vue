@@ -1,0 +1,651 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import LightweightPreview from './LightweightPreview.vue'
+import ConnectionAnnotations from './ConnectionAnnotations.vue'
+import ConnectionMemoList from './ConnectionMemoList.vue'
+import ConnectionMemoDetails from './ConnectionMemoDetails.vue'
+import ConnectionMemoEditor from './ConnectionMemoEditor.vue'
+import type { AtlasCatalog } from '../lib/anatomyModels'
+import type { PreviewManifest } from '../lib/lightweightParts'
+import {
+  cloneMemo,
+  createEmptyMemo,
+  parseConnectionMemo,
+  parseConnectionMemoJson,
+  type ConnectionMemo,
+  type Vec3Tuple,
+} from '../lib/connectionMemos'
+import {
+  selectedIdAfterDelete,
+  replaceMemoInList,
+} from '../lib/connectionMemoState'
+import {
+  applyMemoImport,
+  createMemoBlob,
+  createMemoId,
+  discardMemoCache,
+  downloadMemoBlob,
+  fetchBundledMemos,
+  findMemoImportConflicts,
+  mergeBundledMemos,
+  readMemoCache,
+  suggestMemoFileName,
+  writeMemoCache,
+  type BundledMemoFailure,
+  type MemoImportConflict,
+  type MemoImportDecision,
+  type StorageLike,
+} from '../lib/connectionMemoStorage'
+import {
+  createConnectionViewRequest,
+  resolveConnectionRenderPlan,
+} from '../lib/connectionRenderPlan'
+import type { ConnectionViewStatus, SurfacePick } from '../lib/createLightweightPreview'
+import type { PositionedAnnotation } from '../lib/connectionAnnotations'
+import { createDefaultPreviewDisplayState } from '../lib/previewDisplayState'
+
+const props = defineProps<{
+  catalog: AtlasCatalog
+  manifest: PreviewManifest
+}>()
+
+const emit = defineEmits<{
+  (event: 'notice', message: string): void
+}>()
+
+const viewerRef = ref<InstanceType<typeof LightweightPreview> | null>(null)
+const editorRef = ref<InstanceType<typeof ConnectionMemoEditor> | null>(null)
+const fileInput = ref<HTMLInputElement | null>(null)
+
+const memos = ref<ConnectionMemo[]>([])
+const selectedMemoId = ref<string | null>(null)
+const bundledLoading = ref(false)
+const bundledFailures = ref<BundledMemoFailure[]>([])
+const cacheError = ref('')
+const storageWarning = ref('')
+const autoSaveBlocked = ref(false)
+const initialized = ref(false)
+const leftOpen = ref(true)
+const rightOpen = ref(true)
+const labelsVisible = ref(true)
+const annotations = ref<PositionedAnnotation[]>([])
+const connectionStatus = ref<ConnectionViewStatus | null>(null)
+const selectedConceptIds = ref<string[]>([])
+
+const editing = ref(false)
+const editorDraft = ref<ConnectionMemo | null>(null)
+const draftDirty = ref(false)
+const editorError = ref('')
+const painPickId = ref<string | null>(null)
+const pendingSelectId = ref<string | null>(null)
+
+interface ImportState {
+  conflicts: MemoImportConflict[]
+  incoming: ConnectionMemo[]
+  decisions: Record<string, MemoImportDecision>
+}
+const importState = ref<ImportState | null>(null)
+const connectionDisplay = createDefaultPreviewDisplayState()
+connectionDisplay.skinVisible = false
+connectionDisplay.skinOpacity = 0
+connectionDisplay.detailRequested = false
+
+let bundledController: AbortController | null = null
+
+const selectedMemo = computed(() => memos.value.find((memo) => memo.id === selectedMemoId.value) ?? null)
+const displayMemo = computed(() => {
+  if (editing.value && editorDraft.value) return editorDraft.value
+  return selectedMemo.value
+})
+const connectionRequest = computed(() =>
+  displayMemo.value
+    ? createConnectionViewRequest(displayMemo.value, { showLabels: labelsVisible.value })
+    : null,
+)
+const detailPlan = computed(() =>
+  displayMemo.value
+    ? resolveConnectionRenderPlan(connectionRequest.value!, props.catalog, props.manifest)
+    : null,
+)
+const warnings = computed(() => detailPlan.value?.warnings ?? [])
+
+function storage(): StorageLike | null {
+  if (typeof window === 'undefined') return null
+  try {
+    return window.localStorage
+  } catch {
+    return null
+  }
+}
+
+function persist(): void {
+  if (!initialized.value) return
+  if (autoSaveBlocked.value) return
+  const result = writeMemoCache(storage(), memos.value, selectedMemoId.value)
+  storageWarning.value = result.ok ? '' : result.error
+}
+
+function ensureSelection(): void {
+  if (selectedMemoId.value && memos.value.some((memo) => memo.id === selectedMemoId.value)) return
+  selectedMemoId.value = memos.value[0]?.id ?? null
+}
+
+async function loadBundled(persistAfter: boolean): Promise<void> {
+  bundledLoading.value = true
+  bundledController?.abort()
+  const controller = new AbortController()
+  bundledController = controller
+  try {
+    const result = await fetchBundledMemos({ signal: controller.signal })
+    if (controller.signal.aborted) return
+    const merged = mergeBundledMemos(memos.value, result.memos)
+    memos.value = merged.memos
+    bundledFailures.value = result.failures
+    ensureSelection()
+    initialized.value = true
+    if (persistAfter && result.failures.length === 0) persist()
+    if (merged.addedIds.length > 0 && !selectedMemoId.value) selectedMemoId.value = merged.addedIds[0]
+  } finally {
+    if (bundledController === controller) bundledController = null
+    bundledLoading.value = false
+  }
+}
+
+onMounted(async () => {
+  window.addEventListener('beforeunload', handleBeforeUnload)
+  const cache = readMemoCache(storage())
+  if (cache.state === 'valid') {
+    memos.value = cache.memos
+    selectedMemoId.value = cache.selectedMemoId
+    initialized.value = true
+    return
+  }
+  if (cache.state === 'corrupt') {
+    cacheError.value = cache.error
+    autoSaveBlocked.value = true
+  } else if (cache.state === 'unavailable') {
+    storageWarning.value = cache.error
+    autoSaveBlocked.value = true
+  }
+  await loadBundled(true)
+})
+
+onBeforeUnmount(() => {
+  bundledController?.abort()
+  window.removeEventListener('beforeunload', handleBeforeUnload)
+})
+
+function handleBeforeUnload(event: BeforeUnloadEvent): void {
+  if (!editing.value || !draftDirty.value) return
+  event.preventDefault()
+  event.returnValue = ''
+}
+
+function selectMemo(id: string): void {
+  if (id === selectedMemoId.value) return
+  if (editing.value && draftDirty.value) {
+    pendingSelectId.value = id
+    return
+  }
+  finishEditing()
+  selectedMemoId.value = id
+  persist()
+}
+
+function finishEditing(): void {
+  editing.value = false
+  editorDraft.value = null
+  draftDirty.value = false
+  editorError.value = ''
+  painPickId.value = null
+  viewerRef.value?.setPainPickMode(false)
+}
+
+function handleDraftChange(memo: ConnectionMemo): void {
+  editorDraft.value = memo
+}
+
+function handleDraftDirty(dirty: boolean): void {
+  draftDirty.value = dirty
+}
+
+function startEdit(): void {
+  const memo = selectedMemo.value
+  if (!memo) return
+  editorError.value = ''
+  editorDraft.value = cloneMemo(memo)
+  editing.value = true
+  rightOpen.value = true
+}
+
+function saveDraft(memo: ConnectionMemo): boolean {
+  const candidate = {
+    ...cloneMemo(memo),
+    updatedAt: new Date().toISOString(),
+  }
+  try {
+    const validated = parseConnectionMemo(candidate, 'memos[0]')
+    memos.value = replaceMemoInList(memos.value, validated)
+    selectedMemoId.value = validated.id
+    finishEditing()
+    persist()
+    emit('notice', 'メモを保存しました。JSON保存で持ち出せます。')
+    return true
+  } catch (error) {
+    editorError.value = error instanceof Error ? error.message : 'メモを検証できませんでした'
+    emit('notice', `保存できませんでした。${editorError.value}`)
+    return false
+  }
+}
+
+function cancelEdit(): void {
+  if (draftDirty.value && typeof window !== 'undefined' && !window.confirm('未保存の変更を破棄しますか？')) return
+  finishEditing()
+}
+
+function resolvePendingSelect(mode: 'save' | 'discard' | 'back'): void {
+  const id = pendingSelectId.value
+  pendingSelectId.value = null
+  if (mode === 'back' || !id) return
+  if (mode === 'save') {
+    if (!editorDraft.value || !saveDraft(editorDraft.value)) {
+      pendingSelectId.value = id
+      return
+    }
+  }
+  finishEditing()
+  selectedMemoId.value = id
+  persist()
+}
+
+function createMemo(): void {
+  if (editing.value && draftDirty.value) {
+    if (typeof window !== 'undefined' && !window.confirm('未保存の変更を破棄して新規メモを作成しますか？')) return
+    finishEditing()
+  }
+  const pose = viewerRef.value?.getCameraPose() ?? {
+    position: [0, 900, -2400] as Vec3Tuple,
+    target: [0, 900, 0] as Vec3Tuple,
+  }
+  const memo = createEmptyMemo({
+    id: createMemoId(),
+    title: '新しい関係性メモ',
+    now: new Date().toISOString(),
+    camera: pose,
+  })
+  memos.value = [...memos.value, memo]
+  selectedMemoId.value = memo.id
+  persist()
+  startEdit()
+}
+
+function deleteMemo(): void {
+  const memo = selectedMemo.value
+  if (!memo) return
+  if (typeof window !== 'undefined' && !window.confirm(`「${memo.title}」を削除しますか？`)) return
+  const remaining = memos.value.filter((entry) => entry.id !== memo.id)
+  selectedMemoId.value = selectedIdAfterDelete(memos.value, memo.id, selectedMemoId.value)
+  memos.value = remaining
+  if (editing.value) finishEditing()
+  persist()
+  emit('notice', 'メモを削除しました。')
+}
+
+function discardCache(): void {
+  discardMemoCache(storage())
+  cacheError.value = ''
+  autoSaveBlocked.value = false
+  persist()
+  emit('notice', '復元データを破棄し、現在のメモを保存しました。')
+}
+
+async function retryBundledFile(path: string): Promise<void> {
+  const result = await fetchBundledMemos({ paths: [path] })
+  if (result.memos.length > 0) {
+    const merged = mergeBundledMemos(memos.value, result.memos)
+    memos.value = merged.memos
+    ensureSelection()
+    persist()
+  }
+  if (result.failures.length === 0) {
+    bundledFailures.value = bundledFailures.value.filter((failure) => failure.path !== path)
+    emit('notice', `${path} を読み込みました。`)
+  } else {
+    bundledFailures.value = [
+      ...bundledFailures.value.filter((failure) => failure.path !== path),
+      ...result.failures,
+    ]
+  }
+}
+
+async function reloadDefaults(): Promise<void> {
+  const result = await fetchBundledMemos()
+  if (result.memos.length === 0) {
+    emit('notice', '初期メモを読み込めませんでした。')
+    bundledFailures.value = result.failures
+    return
+  }
+  beginImport(result.memos, result.failures)
+}
+
+function beginImport(incoming: ConnectionMemo[], failures: BundledMemoFailure[] = []): void {
+  if (editing.value && draftDirty.value) {
+    if (typeof window !== 'undefined' && !window.confirm('未保存の変更を破棄して取り込みますか？')) return
+    finishEditing()
+  }
+  const conflicts = findMemoImportConflicts(memos.value, incoming)
+  if (failures.length > 0) bundledFailures.value = failures
+  if (conflicts.length === 0) {
+    const result = applyMemoImport(memos.value, incoming, {})
+    memos.value = result.memos
+    selectedMemoId.value = result.selectedMemoId
+    persist()
+    emit('notice', `${result.addedIds.length} 件のメモを取り込みました。`)
+    return
+  }
+  const decisions: Record<string, MemoImportDecision> = {}
+  for (const conflict of conflicts) decisions[conflict.memoId] = 'replace'
+  importState.value = { conflicts, incoming, decisions }
+}
+
+function applyImport(): void {
+  const state = importState.value
+  if (!state) return
+  try {
+    const result = applyMemoImport(memos.value, state.incoming, state.decisions)
+    memos.value = result.memos
+    selectedMemoId.value = result.selectedMemoId
+    importState.value = null
+    persist()
+    emit(
+      'notice',
+      `取り込みました（置換 ${result.replacedIds.length} 件 / 追加 ${result.addedIds.length} 件）。`,
+    )
+  } catch (error) {
+    importState.value = null
+    emit('notice', error instanceof Error ? error.message : '取り込みに失敗しました。')
+  }
+}
+
+function cancelImport(): void {
+  importState.value = null
+  emit('notice', '取り込みを取り消しました。既存のメモは変更していません。')
+}
+
+function openJsonPicker(): void {
+  fileInput.value?.click()
+}
+
+async function handleFileInput(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  try {
+    const parsed = parseConnectionMemoJson(await file.text())
+    beginImport(parsed.memos)
+  } catch (error) {
+    emit('notice', `JSONを取り込めませんでした。${error instanceof Error ? error.message : String(error)}`)
+  }
+}
+
+function exportSelected(): void {
+  const memo = selectedMemo.value
+  if (!memo) return
+  const blob = createMemoBlob([memo])
+  const ok = downloadMemoBlob(blob, suggestMemoFileName([memo]))
+  emit('notice', ok ? '選択中のメモをJSONで保存しました。' : 'JSONをダウンロードできませんでした。')
+}
+
+function exportAll(): void {
+  if (memos.value.length === 0) return
+  const blob = createMemoBlob(memos.value)
+  const ok = downloadMemoBlob(blob, suggestMemoFileName(memos.value))
+  emit('notice', ok ? 'すべてのメモをJSONで保存しました。' : 'JSONをダウンロードできませんでした。')
+}
+
+function handleSurfacePick(pick: SurfacePick): void {
+  const painId = painPickId.value
+  painPickId.value = null
+  viewerRef.value?.setPainPickMode(false)
+  if (!painId) return
+  editorRef.value?.applyAnchor(painId, pick.anchor)
+  emit('notice', '痛み位置をメモに反映しました。保存すると確定します。')
+}
+
+function startPainPick(painId: string): void {
+  painPickId.value = painId
+  viewerRef.value?.setPainPickMode(true)
+  emit('notice', '3Dの高精細筋肉の表面をクリックして痛み位置を指定します。')
+}
+
+function captureCamera(): void {
+  const pose = viewerRef.value?.getCameraPose()
+  if (!pose) return
+  editorRef.value?.applyCamera(pose)
+  emit('notice', '現在の視点をメモに反映しました。保存すると確定します。')
+}
+
+function focusConcept(conceptId: string): void {
+  const concept = props.catalog.concepts[conceptId]
+  if (!concept) {
+    emit('notice', `概念 ${conceptId} はカタログにありません。`)
+    return
+  }
+  rightOpen.value = true
+  viewerRef.value?.fitConnectionElements(concept.elementIds)
+}
+
+function handleConceptSelect(conceptIds: string[]): void {
+  selectedConceptIds.value = conceptIds
+}
+
+function retryDetails(): void {
+  viewerRef.value?.retryConnectionDetails()
+}
+
+function hasUnsavedDraft(): boolean {
+  return editing.value && draftDirty.value
+}
+
+function discardDraft(): void {
+  finishEditing()
+}
+
+defineExpose({ hasUnsavedDraft, discardDraft })
+</script>
+
+<template>
+  <div
+    class="memo-workspace"
+    :class="{
+      'memo-workspace--left-closed': !leftOpen,
+      'memo-workspace--right-closed': !rightOpen,
+    }"
+  >
+    <aside v-if="leftOpen" class="memo-pane memo-pane--left">
+      <ConnectionMemoList
+        :memos="memos"
+        :selected-id="selectedMemoId"
+        :loading="bundledLoading"
+        :failures="bundledFailures"
+        :cache-error="cacheError"
+        :storage-warning="storageWarning"
+        @select="selectMemo"
+        @new="createMemo"
+        @import-json="openJsonPicker"
+        @export-selected="exportSelected"
+        @export-all="exportAll"
+        @retry-file="retryBundledFile"
+        @reload-defaults="reloadDefaults"
+        @discard-cache="discardCache"
+      />
+    </aside>
+
+    <section class="memo-viewer-pane">
+      <div class="memo-toolbar">
+        <button
+          type="button"
+          class="chip-button"
+          :aria-pressed="leftOpen"
+          @click="leftOpen = !leftOpen"
+        >
+          メモ一覧
+        </button>
+        <button
+          type="button"
+          class="chip-button"
+          :aria-pressed="rightOpen"
+          @click="rightOpen = !rightOpen"
+        >
+          説明
+        </button>
+        <label class="memo-inline-toggle">
+          <input v-model="labelsVisible" type="checkbox" /> 筋名
+        </label>
+        <button
+          type="button"
+          class="chip-button"
+          :disabled="!displayMemo"
+          @click="displayMemo && viewerRef?.fitConnectionElements(displayMemo.relatedConceptIds.flatMap((id) => catalog.concepts[id]?.elementIds ?? []))"
+        >
+          関連筋へ
+        </button>
+        <button
+          type="button"
+          class="chip-button"
+          :disabled="!displayMemo"
+          @click="displayMemo && viewerRef?.setCameraPose(displayMemo.camera)"
+        >
+          保存視点
+        </button>
+        <button type="button" class="chip-button" @click="viewerRef?.fitAll({ direction: 'current', animate: true })">
+          全体
+        </button>
+        <button
+          v-if="connectionStatus && connectionStatus.failed.length > 0"
+          type="button"
+          class="chip-button"
+          @click="retryDetails"
+        >
+          高精細を再試行
+        </button>
+      </div>
+
+      <div class="memo-viewer-canvas">
+        <LightweightPreview
+          ref="viewerRef"
+          :manifest="manifest"
+          :catalog="catalog"
+          :display="connectionDisplay"
+          :connection-view="connectionRequest"
+          @notice="emit('notice', $event)"
+          @connection-status="connectionStatus = $event"
+          @annotations-change="annotations = $event"
+          @surface-pick="handleSurfacePick"
+          @concept-select="handleConceptSelect"
+        />
+        <ConnectionAnnotations
+          :items="annotations"
+          @focus-concept="focusConcept"
+        />
+      </div>
+
+      <div class="memo-status">
+        <span v-if="connectionStatus" class="note">
+          高精細 {{ connectionStatus.loadedElementIds.length }} / {{ connectionStatus.loadedElementIds.length + connectionStatus.pendingElementIds.length }} ELEMENT
+          <template v-if="connectionStatus.failed.length > 0">（失敗 {{ connectionStatus.failed.length }}）</template>
+        </span>
+        <span v-if="connectionStatus && connectionStatus.painPickActive" class="badge badge--warning">
+          痛み位置を指定中：筋肉の表面をクリック
+        </span>
+        <span v-if="selectedConceptIds.length > 0" class="badge">
+          選択: {{ selectedConceptIds.map((id) => catalog.concepts[id]?.japaneseName ?? id).join('、') }}
+        </span>
+      </div>
+
+      <div v-if="connectionStatus?.failed.length" class="memo-failures memo-failures--inline">
+        <p class="note note--warning">高精細モデルを読み込めなかったため、GLBで表示しています。</p>
+        <ul>
+          <li v-for="failure in connectionStatus.failed" :key="failure.elementId">
+            <span>{{ failure.elementId }}</span>
+            <span class="memo-failure-message">{{ failure.message }}</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <aside v-if="rightOpen" class="memo-pane memo-pane--right">
+      <ConnectionMemoEditor
+        v-if="editing && selectedMemo"
+        ref="editorRef"
+        :memo="selectedMemo"
+        :catalog="catalog"
+        @save="saveDraft"
+        @cancel="cancelEdit"
+        @dirty-change="handleDraftDirty"
+        @draft-change="handleDraftChange"
+        @pick-pain="startPainPick"
+        @capture-camera="captureCamera"
+        @focus-concept="focusConcept"
+      />
+      <ConnectionMemoDetails
+        v-else-if="selectedMemo"
+        :memo="selectedMemo"
+        :catalog="catalog"
+        :warnings="warnings"
+        @edit="startEdit"
+        @delete="deleteMemo"
+        @focus-concept="focusConcept"
+      />
+      <div v-else class="memo-empty">
+        <h2>説明</h2>
+        <p class="note">左の一覧からメモを選択してください。</p>
+      </div>
+      <p v-if="editorError" class="note note--warning" role="alert">{{ editorError }}</p>
+      <p v-if="painPickId" class="badge badge--warning">痛み位置を指定中です。</p>
+    </aside>
+
+    <input
+      ref="fileInput"
+      class="hidden-file-input"
+      type="file"
+      accept=".json,application/json"
+      @change="handleFileInput"
+    />
+
+    <div v-if="pendingSelectId" class="memo-modal" role="dialog" aria-modal="true">
+      <div class="memo-modal-body">
+        <h2>未保存の変更があります</h2>
+        <p class="note">別のメモへ移動する前に、編集内容をどう扱うか選んでください。</p>
+        <div class="button-row">
+          <button type="button" class="action-button" @click="resolvePendingSelect('save')">保存して移動</button>
+          <button type="button" class="chip-button" @click="resolvePendingSelect('discard')">破棄して移動</button>
+          <button type="button" class="chip-button" @click="resolvePendingSelect('back')">戻る</button>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="importState" class="memo-modal" role="dialog" aria-modal="true">
+      <div class="memo-modal-body">
+        <h2>メモ ID が重複しています</h2>
+        <p class="note">各ファイルのメモについて、置換か別メモとして追加かを選んでください。</p>
+        <ul class="memo-conflicts">
+          <li v-for="conflict in importState.conflicts" :key="conflict.memoId">
+            <p class="memo-strong">{{ conflict.incomingTitle }}</p>
+            <p class="note">既存: {{ conflict.existingTitle }}（{{ conflict.memoId }}）</p>
+            <select v-model="importState.decisions[conflict.memoId]">
+              <option value="replace">置換</option>
+              <option value="add">別メモとして追加</option>
+              <option value="cancel">取り込みを取消</option>
+            </select>
+          </li>
+        </ul>
+        <div class="button-row">
+          <button type="button" class="action-button" @click="applyImport">取り込む</button>
+          <button type="button" class="chip-button" @click="cancelImport">キャンセル</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>

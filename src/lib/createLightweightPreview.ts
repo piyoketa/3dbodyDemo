@@ -43,8 +43,38 @@ import {
   compareBounds,
   findDetailTargetPart,
   loadDetailMesh,
+  measureMeshBounds,
+  parseObjMesh,
+  transformSourceToScene,
+  type ObjMeshData,
 } from './previewDetail'
 import { createRenderScheduler } from './renderScheduler'
+import type { AtlasCatalog } from './anatomyModels'
+import {
+  resolveConnectionRenderPlan,
+  type ConnectionRenderPlan,
+  type ConnectionViewRequest,
+} from './connectionRenderPlan'
+import {
+  createConnectionDetailLoader,
+  type ConnectionDetailLoader,
+} from './connectionDetailLoader'
+import {
+  createConnectionLayer,
+  type ConnectionGlbSource,
+  type ConnectionLayer,
+} from './createConnectionLayer'
+import {
+  annotationSignature,
+  layoutAnnotations,
+  projectWorldPoint,
+  sourceToWorld,
+  worldNormalToSource,
+  worldToSource,
+  type AnnotationEntry,
+  type PositionedAnnotation,
+} from './connectionAnnotations'
+import type { PainAnchor, Vec3Tuple } from './connectionMemos'
 
 export type PreviewLayerState = 'idle' | 'loading' | 'ready' | 'error'
 
@@ -90,20 +120,47 @@ export interface PreviewRenderStats {
   frames: number
 }
 
+export interface ConnectionViewStatus {
+  phase: 'idle' | 'loading' | 'ready' | 'partial' | 'error'
+  memoId: string | null
+  loadedElementIds: string[]
+  pendingElementIds: string[]
+  failed: { elementId: string; message: string }[]
+  painPickActive: boolean
+}
+
+export interface SurfacePick {
+  elementId: string
+  anchor: PainAnchor
+}
+
 export interface LightweightPreviewOptions {
   container: HTMLElement
   manifest: PreviewManifest
+  catalog?: AtlasCatalog
   /** マウント時の表示状態。作成直後から皮膚設定と初期表示を一致させる。 */
   display?: PreviewDisplayState
+  /** 関係性メモの描画要求。未指定なら従来の軽量ビューアとして動く。 */
+  connectionView?: ConnectionViewRequest | null
   onStatusChange: (status: PreviewStatus) => void
   onSelectionChange: (selection: PreviewSelection | null) => void
   /** 可視の筋肉を隠す要求。皮膚・overlay は対象にしない。 */
   onHideRequest?: (request: PreviewHideRequest) => void
   onNotice?: (message: string) => void
+  onConnectionStatusChange?: (status: ConnectionViewStatus) => void
+  onAnnotationsChange?: (items: PositionedAnnotation[]) => void
+  onSurfacePick?: (pick: SurfacePick) => void
+  onConceptSelect?: (conceptIds: string[]) => void
 }
 
 export interface LightweightPreviewHandle {
   applyDisplayState: (state: PreviewDisplayState) => void
+  applyConnectionView: (view: ConnectionViewRequest | null) => void
+  setPainPickMode: (active: boolean) => void
+  getCameraPose: () => { position: Vec3Tuple; target: Vec3Tuple }
+  setCameraPose: (pose: { position: Vec3Tuple; target: Vec3Tuple }, animate?: boolean) => void
+  fitConnectionElements: (elementIds: readonly string[]) => void
+  retryConnectionDetails: () => void
   fitFocus: () => void
   fitPart: (label: number) => void
   fitAll: (options?: { direction?: ViewDirection; animate?: boolean }) => void
@@ -114,6 +171,7 @@ export interface LightweightPreviewHandle {
   getRenderStats: () => PreviewRenderStats
   /** 解放漏れの傾向を測るためのリソース数（検証用）。 */
   getResourceInfo: () => { geometries: number; textures: number; meshes: number }
+  getConnectionStats: () => { cachedBytes: number; cachedElements: number; detailElements: number }
   dispose: () => void
 }
 
@@ -163,11 +221,13 @@ const CAMERA_TWEEN_MS = 420
 const STATUS_PUBLISH_INTERVAL_MS = 500
 const DEFAULT_VIEW: ViewDirection = 'front'
 const MUSCLE_COLOR = 0xa9504a
+const CONNECTION_BACKGROUND_COLOR = 0x8a8f96
 const SELECTED_COLOR = 0xffd166
 const FOCUS_COLOR = 0x59b0ff
 const SKIN_COLOR = 0x9fb0c0
 /** 詳細OBJと低詳細GLBの bounds 差がこれを超えたら通知する（簡略化の想定誤差）。 */
 const BOUNDS_DIFF_NOTICE_MM = 5
+const LABEL_FOLD_THRESHOLD = 12
 
 /** 配布物は x=右, y=上, z=後。既存 UI の「前 = +Z」に合わせて 180° 回す。 */
 const PREVIEW_ROOT_ROTATION_Y = Math.PI
@@ -271,6 +331,592 @@ export function createLightweightPreview(
   let detailGeneration = 0
   let detailController: AbortController | null = null
 
+  // --- connection memo mode --------------------------------------------------
+  let connectionRequest: ConnectionViewRequest | null = options.connectionView ?? null
+  let connectionPlan: ConnectionRenderPlan | null = null
+  let connectionLayer: ConnectionLayer | null = null
+  let connectionLoader: ConnectionDetailLoader | null = null
+  let connectionLoaded = new Map<string, ObjMeshData>()
+  let connectionFailures = new Map<string, string>()
+  const connectionBoundsNotified = new Set<string>()
+  let connectionGeneration = 0
+  let connectionPainPickActive = false
+  let connectionSelectedConceptIds = new Set<string>()
+  let appliedConnectionCameraSignature: string | null = null
+  let lastAnnotationSignature = ''
+  let annotationsDirty = false
+
+  function connectionMode(): boolean {
+    return connectionRequest !== null && Boolean(options.catalog)
+  }
+
+  function connectionGlbSource(): ConnectionGlbSource | null {
+    const runtime = runtimes.muscles
+    if (!runtime?.partAttribute) return null
+    const position = runtime.geometry.getAttribute('position') as THREE.BufferAttribute | undefined
+    if (!position) return null
+    return {
+      position,
+      normal: (runtime.geometry.getAttribute('normal') as THREE.BufferAttribute | undefined) ?? null,
+      partIndexTable: runtime.partIndexTable,
+      mesh: runtime.mesh,
+    }
+  }
+
+  function ensureConnectionLayer(): void {
+    if (connectionLayer) return
+    connectionLayer = createConnectionLayer(modelRoot)
+  }
+
+  function ensureConnectionLoader(): ConnectionDetailLoader {
+    if (connectionLoader) return connectionLoader
+    connectionLoader = createConnectionDetailLoader({
+      load: async (requirement, signal) => {
+        const response = await fetch(`${import.meta.env.BASE_URL}${requirement.url}`, { signal })
+        if (!response.ok) throw new Error(`HTTP ${response.status}`)
+        const text = await response.text()
+        return transformSourceToScene(parseObjMesh(text))
+      },
+    })
+    return connectionLoader
+  }
+
+  function publishConnectionStatus(phase?: ConnectionViewStatus['phase']): void {
+    if (!options.onConnectionStatusChange) return
+    const required = connectionPlan?.requiredElementIds ?? []
+    const loaded = required.filter((id) => connectionLoaded.has(id))
+    const pending = required.filter((id) => !connectionLoaded.has(id))
+    const failed = [...connectionFailures.entries()].map(([elementId, message]) => ({
+      elementId,
+      message,
+    }))
+    const resolvedPhase: ConnectionViewStatus['phase'] =
+      phase ??
+      (!connectionMode()
+        ? 'idle'
+        : required.length === 0
+          ? 'ready'
+          : pending.length === 0
+            ? failed.length > 0
+              ? 'partial'
+              : 'ready'
+            : loaded.length > 0
+              ? 'partial'
+              : 'loading')
+    options.onConnectionStatusChange({
+      phase: resolvedPhase,
+      memoId: connectionPlan?.request.memoId ?? null,
+      loadedElementIds: loaded,
+      pendingElementIds: pending,
+      failed,
+      painPickActive: connectionPainPickActive,
+    })
+  }
+
+  function applyConnectionMaterial(): void {
+    const runtime = runtimes.muscles
+    if (!runtime) return
+    const material = runtime.material as THREE.MeshStandardMaterial
+    if (connectionMode()) {
+      material.color.setHex(CONNECTION_BACKGROUND_COLOR)
+      material.opacity = 0.5
+      material.transparent = true
+      material.depthWrite = false
+      material.needsUpdate = true
+      runtime.mesh.renderOrder = 2
+    } else {
+      material.color.setHex(MUSCLE_COLOR)
+      material.opacity = 1
+      material.transparent = false
+      material.depthWrite = true
+      material.needsUpdate = true
+      runtime.mesh.renderOrder = 0
+    }
+    runtime.mesh.visible = true
+    const skin = runtimes.skin
+    if (skin) skin.mesh.visible = connectionMode() ? false : display.skinVisible
+  }
+
+  function checkConnectionBounds(): void {
+    if (!connectionPlan) return
+    for (const element of connectionPlan.elements) {
+      if (connectionBoundsNotified.has(element.elementId)) continue
+      const mesh = connectionLoaded.get(element.elementId)
+      if (!mesh) continue
+      const parts = manifest.layers.muscles.parts.filter(
+        (part) => part.fma !== null && element.conceptIds.includes(part.fma),
+      )
+      const declared = unionPartBounds(parts)
+      const actual = measureMeshBounds(mesh)
+      connectionBoundsNotified.add(element.elementId)
+      if (!declared || !actual) continue
+      const comparison = compareBounds(actual, declared)
+      if (comparison.maxBoundDiffMm > BOUNDS_DIFF_NOTICE_MM) {
+        options.onNotice?.(
+          `${element.elementId} の高精細モデルと軽量GLBの外形差が ${comparison.maxBoundDiffMm.toFixed(1)} mm あります。簡略化による差か確認してください。`,
+        )
+      }
+    }
+  }
+
+  async function syncConnectionDetails(): Promise<void> {
+    if (!connectionMode() || !connectionPlan) {
+      connectionLoaded = new Map()
+      connectionFailures = new Map()
+      return
+    }
+    const loader = ensureConnectionLoader()
+    const plan = connectionPlan
+    const requirements = plan.elements.map((element) => ({
+      elementId: element.elementId,
+      url: element.url,
+    }))
+    const localGeneration = connectionGeneration
+    const result = await loader.request(requirements)
+    if (disposed || localGeneration !== connectionGeneration || !connectionMode()) return
+    connectionLoaded = result.loaded
+    connectionFailures = new Map(result.failed.map((entry) => [entry.elementId, entry.message]))
+    checkConnectionBounds()
+    if (connectionRequest && options.catalog) {
+      connectionPlan = resolveConnectionRenderPlan(
+        connectionRequest,
+        options.catalog,
+        manifest,
+        new Set(connectionLoaded.keys()),
+      )
+    }
+    applyRenderPlan()
+    publishConnectionStatus()
+    requestRender()
+  }
+
+  function reloadConnectionPlan(): void {
+    if (!connectionRequest || !options.catalog) {
+      connectionPlan = null
+      connectionLayer?.dispose()
+      connectionLayer = null
+      connectionLoaded = new Map()
+      connectionFailures = new Map()
+      connectionSelectedConceptIds = new Set()
+      applyConnectionMaterial()
+      applyRenderPlan()
+      publishConnectionStatus('idle')
+      return
+    }
+    connectionGeneration += 1
+    connectionPlan = resolveConnectionRenderPlan(
+      connectionRequest,
+      options.catalog,
+      manifest,
+      new Set(connectionLoaded.keys()),
+    )
+    connectionLayer?.setViewportHeight(container.clientHeight)
+    updateConnectionPlan()
+    applyConnectionMaterial()
+    applyRenderPlan()
+    applyConnectionCamera()
+    publishConnectionStatus()
+    void syncConnectionDetails()
+  }
+
+  function updateConnectionPlan(): void {
+    if (!connectionPlan) return
+    const layer = connectionLayer
+    if (!layer) return
+    layer.update({
+      plan: connectionPlan,
+      loaded: connectionLoaded,
+      glb: connectionGlbSource(),
+      selectedConceptIds: connectionSelectedConceptIds,
+    })
+  }
+
+  function applyConnectionCamera(): void {
+    if (!connectionPlan) return
+    const pose = connectionPlan.request.camera
+    const signature = `${pose.position.join(',')}|${pose.target.join(',')}`
+    if (signature === appliedConnectionCameraSignature) return
+    if (!runtimes.muscles) return
+    appliedConnectionCameraSignature = signature
+    const target = new THREE.Vector3(pose.target[0], pose.target[1], pose.target[2])
+    const saved = new THREE.Vector3(pose.position[0], pose.position[1], pose.position[2])
+    const direction = saved.clone().sub(target)
+    let distance = direction.length()
+    // 狭い中央幅では保存方向を保ったまま距離だけ広げ、全身が切れないようにする。
+    if (currentAspect() < 1) {
+      const box =
+        connectionPlan.request.relationshipKind === 'pattern'
+          ? unionBoxes(connectionElementBoxes(connectionPlan.requiredElementIds))
+          : fullBodyBox()
+      const fit = box
+        ? computeFitTarget(box, camera.fov, currentAspect(), INITIAL_FIT_PADDING)
+        : null
+      if (fit && Number.isFinite(fit.distance)) distance = Math.max(distance, fit.distance)
+    }
+    if (distance > 0) direction.normalize().multiplyScalar(distance)
+    moveCamera(target.clone().add(direction), target, false)
+  }
+
+  function connectionElementBoxes(elementIds: readonly string[]): THREE.Box3[] {
+    const boxes: THREE.Box3[] = []
+    const catalog = options.catalog
+    for (const elementId of elementIds) {
+      const detail = connectionLayer?.getDetailTargets().find((target) => target.elementId === elementId)
+      if (detail) {
+        const box = new THREE.Box3().setFromObject(detail.mesh)
+        if (!box.isEmpty()) boxes.push(box)
+        continue
+      }
+      const bounds = catalog?.bounds[elementId]
+      if (!bounds) continue
+      const box = new THREE.Box3(
+        new THREE.Vector3(bounds[0], bounds[1], bounds[2]),
+        new THREE.Vector3(bounds[3], bounds[4], bounds[5]),
+      )
+      // 元 OBJ (x=左,y=後,z=上) → scene (-x,z,y) → modelRoot Yπ → world (x,z,-y)
+      const min = sourceToWorld([bounds[0], bounds[1], bounds[2]])
+      const max = sourceToWorld([bounds[3], bounds[4], bounds[5]])
+      box.min.set(Math.min(min[0], max[0]), Math.min(min[1], max[1]), Math.min(min[2], max[2]))
+      box.max.set(Math.max(min[0], max[0]), Math.max(min[1], max[1]), Math.max(min[2], max[2]))
+      boxes.push(box)
+    }
+    return boxes
+  }
+
+  function conceptWorldAnchor(concept: ConnectionRenderPlan['concepts'][number]): Vec3Tuple | null {
+    const boxes: THREE.Box3[] = []
+    for (const label of concept.glbLabels) {
+      const part = muscleParts[label]
+      if (part) boxes.push(boxOfPart(part))
+    }
+    for (const elementId of concept.elementIds) {
+      const detail = connectionLayer?.getDetailTargets().find((target) => target.elementId === elementId)
+      if (!detail) continue
+      const box = new THREE.Box3().setFromObject(detail.mesh)
+      if (!box.isEmpty()) boxes.push(box)
+    }
+    if (boxes.length === 0 && concept.sourceBounds) {
+      boxes.push(...connectionElementBoxes(concept.elementIds))
+    }
+    const union = unionBoxes(boxes)
+    if (!union) return null
+    const center = union.getCenter(new THREE.Vector3())
+    return [center.x, center.y, center.z]
+  }
+
+  function painWorldAnchor(anchor: PainAnchor): Vec3Tuple {
+    return sourceToWorld(anchor.localPosition)
+  }
+
+  function isOccluded(world: Vec3Tuple, targets: THREE.Mesh[]): boolean {
+    if (targets.length === 0) return false
+    const point = new THREE.Vector3(world[0], world[1], world[2])
+    const origin = camera.position.clone()
+    const direction = point.clone().sub(origin)
+    const distance = direction.length()
+    if (!Number.isFinite(distance) || distance <= 0) return false
+    direction.normalize()
+    raycaster.set(origin, direction)
+    const hits = raycaster.intersectObjects(targets, false)
+    for (const hit of hits) {
+      if (hit.distance < distance - 3) return true
+      if (hit.distance >= distance - 3) break
+    }
+    return false
+  }
+
+  function connectionStateLabel(state: string | undefined): string {
+    switch (state) {
+      case 'tight':
+        return '硬い'
+      case 'weak':
+        return '弱い'
+      case 'both':
+        return '硬い＋弱い'
+      default:
+        return '関連'
+    }
+  }
+
+  function emitAnnotations(): void {
+    if (!options.onAnnotationsChange || !connectionPlan?.request.showLabels) {
+      if (lastAnnotationSignature !== '') {
+        lastAnnotationSignature = ''
+        options.onAnnotationsChange?.([])
+      }
+      return
+    }
+    const rect = container.getBoundingClientRect()
+    if (rect.width <= 0 || rect.height <= 0) return
+    type ProjectedEntry = AnnotationEntry & { projected: ReturnType<typeof projectWorldPoint> }
+    const conceptEntries: ProjectedEntry[] = []
+    for (const concept of connectionPlan.concepts) {
+      const world = conceptWorldAnchor(concept)
+      if (!world) continue
+      const projected = projectWorldPoint(world, camera, rect.width, rect.height)
+      conceptEntries.push({
+        id: `concept:${concept.conceptId}`,
+        kind: 'label',
+        conceptId: concept.conceptId,
+        text: concept.name,
+        state: concept.state,
+        anchor: { x: projected.x, y: projected.y },
+        projected,
+      })
+    }
+    // 33筋のような混雑時は状態×左右で筋群に折り畳み、構成筋名はクリックで展開する。
+    const entries: ProjectedEntry[] = []
+    if (conceptEntries.length > LABEL_FOLD_THRESHOLD) {
+      const groups = new Map<string, ProjectedEntry[]>()
+      for (const entry of conceptEntries) {
+        const side = entry.anchor.x < rect.width / 2 ? 'left' : 'right'
+        const key = `${entry.state ?? 'none'}:${side}`
+        const members = groups.get(key) ?? []
+        members.push(entry)
+        groups.set(key, members)
+      }
+      for (const [key, members] of groups) {
+        const visibleMembers = members.filter((member) => member.projected.visible)
+        const source = visibleMembers.length > 0 ? visibleMembers : members
+        const x = source.reduce((sum, member) => sum + member.anchor.x, 0) / source.length
+        const y = source.reduce((sum, member) => sum + member.anchor.y, 0) / source.length
+        entries.push({
+          id: `group:${key}`,
+          kind: 'label',
+          state: members[0].state,
+          text: `${connectionStateLabel(members[0].state)} ${members.length}筋`,
+          anchor: { x, y },
+          projected: { x, y, visible: source[0].projected.visible, behind: false },
+          priority: 5,
+          members: members.map((member) => ({
+            conceptId: member.conceptId!,
+            text: member.text,
+            state: member.state,
+          })),
+        })
+      }
+    } else {
+      entries.push(...conceptEntries)
+    }
+    const occlusionTargets = [
+      ...(connectionLayer?.getDetailTargets().map((target) => target.mesh) ?? []),
+      ...(runtimes.muscles ? [runtimes.muscles.mesh] : []),
+    ]
+    connectionPlan.painPoints.forEach((pain, index) => {
+      if (!pain.anchor) return
+      const world = painWorldAnchor(pain.anchor)
+      const projected = projectWorldPoint(world, camera, rect.width, rect.height)
+      const behind = projected.behind || isOccluded(world, occlusionTargets)
+      entries.push({
+        id: `pain:${pain.id}`,
+        kind: 'pain',
+        painPointId: pain.id,
+        text: String(index + 1),
+        anchor: { x: projected.x, y: projected.y },
+        projected: { ...projected, behind },
+        priority: 10,
+      })
+    })
+    const positioned = layoutAnnotations(entries, {
+      width: rect.width,
+      height: rect.height,
+    })
+    const signature = annotationSignature(positioned)
+    if (signature === lastAnnotationSignature) return
+    lastAnnotationSignature = signature
+    options.onAnnotationsChange(positioned)
+  }
+
+  function beginConnectionMode(): void {
+    if (!connectionMode()) return
+    ensureConnectionLayer()
+    ensureConnectionLoader()
+    if (runtimes.muscles) applyConnectionMaterial()
+    if (connectionRequest) reloadConnectionPlan()
+  }
+
+  function endConnectionMode(): void {
+    connectionGeneration += 1
+    connectionLoader?.dispose()
+    connectionLoader = null
+    connectionLayer?.dispose()
+    connectionLayer = null
+    connectionPlan = null
+    connectionLoaded = new Map()
+    connectionFailures = new Map()
+    connectionSelectedConceptIds = new Set()
+    appliedConnectionCameraSignature = null
+    connectionPainPickActive = false
+    lastAnnotationSignature = ''
+    annotationsDirty = false
+    options.onAnnotationsChange?.([])
+    applyConnectionMaterial()
+    currentPlanSignature = ''
+    applyRenderPlan()
+    publishConnectionStatus('idle')
+    requestRender()
+  }
+
+  function applyConnectionView(view: ConnectionViewRequest | null): void {
+    if (disposed) return
+    const wasActive = connectionMode()
+    if (view?.memoId !== connectionRequest?.memoId) {
+      connectionSelectedConceptIds = new Set()
+    }
+    connectionRequest = view
+    const isActive = connectionMode()
+    if (!isActive) {
+      if (wasActive) endConnectionMode()
+      return
+    }
+    if (!wasActive) beginConnectionMode()
+    else reloadConnectionPlan()
+  }
+
+  function setPainPickMode(active: boolean): void {
+    if (disposed) return
+    connectionPainPickActive = active && connectionMode()
+    publishConnectionStatus()
+    requestRender()
+  }
+
+  function setCameraPose(
+    pose: { position: Vec3Tuple; target: Vec3Tuple },
+    animate = false,
+  ): void {
+    void animate
+    moveCamera(
+      new THREE.Vector3(pose.position[0], pose.position[1], pose.position[2]),
+      new THREE.Vector3(pose.target[0], pose.target[1], pose.target[2]),
+      false,
+    )
+  }
+
+  function getCameraPose(): { position: Vec3Tuple; target: Vec3Tuple } {
+    return {
+      position: [camera.position.x, camera.position.y, camera.position.z],
+      target: [controls.target.x, controls.target.y, controls.target.z],
+    }
+  }
+
+  function fitConnectionElements(elementIds: readonly string[]): void {
+    const box = unionBoxes(connectionElementBoxes(elementIds))
+    if (!box) {
+      options.onNotice?.('関連筋の形状がまだ読み込まれていません。')
+      return
+    }
+    fitBox(box, 'current', true)
+  }
+
+  function pickConnection(event: PointerEvent): void {
+    if (!connectionPlan) return
+    const rect = renderer.domElement.getBoundingClientRect()
+    if (rect.width <= 0 || rect.height <= 0) return
+    pointerNdc.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
+    pointerNdc.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
+    raycaster.setFromCamera(pointerNdc, camera)
+    const layer = connectionLayer
+    if (!layer) return
+    if (connectionPainPickActive) {
+      const targets = layer.getDetailTargets()
+      if (targets.length === 0) {
+        options.onNotice?.('痛み位置は高精細OBJの読み込み後に指定できます。')
+        return
+      }
+      const hit = raycaster
+        .intersectObjects(targets.map((target) => target.mesh), false)
+        .find((entry) => entry.face)
+      if (!hit || !hit.face) {
+        options.onNotice?.('筋肉の表面をクリックしてください。')
+        return
+      }
+      const target = targets.find((entry) => entry.mesh === hit.object)
+      if (!target) return
+      const world = [hit.point.x, hit.point.y, hit.point.z] as Vec3Tuple
+      const normalWorld: Vec3Tuple = [
+        hit.face.normal.x,
+        hit.face.normal.y,
+        hit.face.normal.z,
+      ]
+      const localPosition = worldToSource(world)
+      const localNormal = worldNormalToSource(normalWorld)
+      options.onSurfacePick?.({
+        elementId: target.elementId,
+        anchor: { elementId: target.elementId, localPosition, localNormal },
+      })
+      connectionPainPickActive = false
+      publishConnectionStatus()
+      requestRender()
+      return
+    }
+    const detailTargets = layer.getDetailTargets()
+    const fallback = layer.getFallbackTarget()
+    const meshes = [
+      ...detailTargets.map((target) => target.mesh),
+      ...(fallback ? [fallback.mesh] : []),
+    ]
+    const hit = raycaster.intersectObjects(meshes, false).find((entry) => entry.face)
+    if (!hit || !hit.face) {
+      connectionSelectedConceptIds = new Set()
+      updateConnectionPlan()
+      requestRender()
+      return
+    }
+    const detail = detailTargets.find((target) => target.mesh === hit.object)
+    let conceptIds: string[] = []
+    if (detail) {
+      conceptIds =
+        connectionPlan.elements.find((element) => element.elementId === detail.elementId)?.conceptIds ??
+        []
+    } else if (fallback) {
+      const label = fallback.labelAtFace(hit.faceIndex ?? 0)
+      if (label !== null) {
+        conceptIds =
+          connectionPlan.concepts.find((concept) => concept.glbLabels.includes(label))
+            ?.conceptId != null
+            ? [
+                connectionPlan.concepts.find((concept) =>
+                  concept.glbLabels.includes(label),
+                )!.conceptId,
+              ]
+            : []
+      }
+    }
+    connectionSelectedConceptIds = new Set(conceptIds)
+    updateConnectionPlan()
+    options.onConceptSelect?.(conceptIds)
+    requestRender()
+  }
+
+  function retryConnectionDetails(): void {
+    if (!connectionPlan) return
+    connectionFailures = new Map()
+    const loader = ensureConnectionLoader()
+    const requirements = connectionPlan.elements.map((element) => ({
+      elementId: element.elementId,
+      url: element.url,
+    }))
+    const generation = connectionGeneration
+    void loader.request(requirements).then((result) => {
+      if (disposed || !connectionMode() || generation !== connectionGeneration) return
+      connectionLoaded = result.loaded
+      connectionFailures = new Map(result.failed.map((entry) => [entry.elementId, entry.message]))
+      checkConnectionBounds()
+      if (connectionRequest && options.catalog) {
+        connectionPlan = resolveConnectionRenderPlan(
+          connectionRequest,
+          options.catalog,
+          manifest,
+          new Set(connectionLoaded.keys()),
+        )
+      }
+      applyRenderPlan()
+      publishConnectionStatus()
+      requestRender()
+    })
+    publishConnectionStatus('loading')
+  }
+
   let statusDirty = true
   let statsDirty = false
   let lastStatsPublish = 0
@@ -350,6 +996,8 @@ export function createLightweightPreview(
     renderer.setSize(width, height, false)
     camera.aspect = width / height
     camera.updateProjectionMatrix()
+    connectionLayer?.setViewportHeight(height)
+    annotationsDirty = true
     return true
   }
 
@@ -368,12 +1016,22 @@ export function createLightweightPreview(
       controls.target.lerpVectors(cameraTween.fromTarget, cameraTween.toTarget, eased)
       if (progress >= 1) cameraTween = null
       else keepRendering = true
+      annotationsDirty = true
     }
 
     // 戻り値は「camera が変化したか」。damping が収束したら false になり予約を止める。
-    if (controls.update()) keepRendering = true
+    const cameraChanged = controls.update()
+    if (cameraChanged) {
+      keepRendering = true
+      annotationsDirty = true
+    }
 
     renderer.render(scene, camera)
+
+    if (connectionMode() && annotationsDirty) {
+      annotationsDirty = false
+      emitAnnotations()
+    }
 
     const info = renderer.info.render
     if (info.calls !== lastStats.drawCalls || info.triangles !== lastStats.triangles) {
@@ -574,6 +1232,30 @@ export function createLightweightPreview(
 
   /** 表示状態から可視 index・overlay・詳細実体を同期する。計画が同じなら書き換えない。 */
   function applyRenderPlan(): void {
+    if (connectionMode() && connectionPlan) {
+      const runtime = runtimes.muscles
+      if (runtime?.displayIndex) {
+        const cursor = composeIndex(
+          runtime.partIndexTable,
+          connectionPlan.backgroundLabels,
+          runtime.displayIndex,
+        )
+        flushDynamicIndex(runtime.displayIndex, cursor)
+        runtime.geometry.setDrawRange(0, cursor)
+        runtime.geometry.boundingSphere = null
+        runtime.geometry.boundingBox = null
+      }
+      if (focusOverlay) focusOverlay.mesh.visible = false
+      if (selectionOverlay) selectionOverlay.mesh.visible = false
+      if (detailRuntime) detailRuntime.mesh.visible = false
+      ensureConnectionLayer()
+      updateConnectionPlan()
+      emitStatus()
+      annotationsDirty = true
+      requestRender()
+      return
+    }
+
     const plan = buildPreviewRenderPlan(allLabels, display, detailRuntime?.label ?? null)
     const detailRole =
       plan.detailLabel !== null ? resolvePreviewColorRole(plan.detailLabel, plan) : null
@@ -716,6 +1398,11 @@ export function createLightweightPreview(
     if (activePointers.size > 0) return
     if (!isWithinClickThreshold({ x: current.x, y: current.y }, { x: event.clientX, y: event.clientY }))
       return
+    // メモモードでは Shift＋クリックで非表示にしない。説明対象の筋を消さない。
+    if (connectionMode()) {
+      pickConnection(event)
+      return
+    }
     // 離した時点でも Shift を確認する。途中で離された場合は通常選択にする。
     if (current.hideGesture && isHideGesture(event)) {
       requestHide(event)
@@ -760,6 +1447,11 @@ export function createLightweightPreview(
   }
 
   function syncDetail(): void {
+    if (connectionMode()) {
+      cancelDetailLoad()
+      disposeDetailRuntime()
+      return
+    }
     const label = detailTargetLabel
     if (label === null) return
     if (!display.detailRequested) {
@@ -1015,6 +1707,10 @@ export function createLightweightPreview(
           initialFitPending = false
           fitAll({ direction: DEFAULT_VIEW, animate: false })
         }
+        if (connectionMode()) {
+          applyConnectionMaterial()
+          reloadConnectionPlan()
+        }
         applyRenderPlan()
         emitSelection()
         if (detailStatus.state === 'deferred') syncDetail()
@@ -1075,7 +1771,7 @@ export function createLightweightPreview(
 
   function applyLayerSettings(layer: PreviewLayerId, runtime: LayerRuntime): void {
     if (layer !== 'skin') return
-    runtime.mesh.visible = display.skinVisible
+    runtime.mesh.visible = connectionMode() ? false : display.skinVisible
     const material = runtime.material as THREE.MeshStandardMaterial
     material.opacity = display.skinOpacity
     material.transparent = display.skinOpacity < 1
@@ -1188,6 +1884,7 @@ export function createLightweightPreview(
   void loadLayer('muscles')
   void loadLayer('skin')
   syncDetail()
+  if (connectionMode()) beginConnectionMode()
 
   function dispose(): void {
     if (disposed) return
@@ -1196,6 +1893,11 @@ export function createLightweightPreview(
     cancelDetailLoad()
     disposeDetailRuntime()
     disposeOverlays()
+    connectionLoader?.dispose()
+    connectionLoader = null
+    connectionLayer?.dispose()
+    connectionLayer = null
+    options.onAnnotationsChange?.([])
     scheduler.dispose()
     resizeObserver?.disconnect()
     window.removeEventListener('resize', onWindowResize)
@@ -1217,6 +1919,12 @@ export function createLightweightPreview(
 
   return {
     applyDisplayState,
+    applyConnectionView,
+    setPainPickMode,
+    getCameraPose,
+    setCameraPose,
+    fitConnectionElements,
+    retryConnectionDetails,
     fitFocus,
     fitPart,
     fitAll,
@@ -1226,6 +1934,13 @@ export function createLightweightPreview(
     getStats,
     getRenderStats,
     getResourceInfo,
+    getConnectionStats() {
+      return {
+        cachedBytes: connectionLoader?.stats().cachedBytes ?? 0,
+        cachedElements: connectionLoader?.stats().cachedElements ?? 0,
+        detailElements: connectionLayer?.getDetailElementIds().length ?? 0,
+      }
+    },
     dispose,
   }
 }

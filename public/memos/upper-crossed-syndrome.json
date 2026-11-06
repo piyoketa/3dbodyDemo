@@ -1,0 +1,298 @@
+{
+  "schemaVersion": 1,
+  "memos": [
+    {
+      "id": "upper-crossed-syndrome-reference",
+      "schemaVersion": 1,
+      "title": "上位交差性症候群：過活動と抑制の関係",
+      "createdAt": "2026-11-07T00:00:00+09:00",
+      "updatedAt": "2026-11-07T00:51:42+09:00",
+      "painPoints": [],
+      "relatedConceptIds": [
+        "FMA32530",
+        "FMA32531",
+        "FMA32532",
+        "FMA32533",
+        "FMA32534",
+        "FMA32535",
+        "FMA32536",
+        "FMA32537",
+        "FMA32540",
+        "FMA32541",
+        "FMA33586",
+        "FMA33587",
+        "FMA13375",
+        "FMA13376",
+        "FMA34690",
+        "FMA34691",
+        "FMA45874",
+        "FMA45875",
+        "FMA79979",
+        "FMA79980",
+        "FMA33581",
+        "FMA33583",
+        "FMA13398",
+        "FMA13399",
+        "FMA46309",
+        "FMA46310",
+        "FMA46284",
+        "FMA46286",
+        "FMA46288",
+        "FMA13408",
+        "FMA13409",
+        "FMA13388",
+        "FMA13389",
+        "FMA13390",
+        "FMA13391",
+        "FMA13392",
+        "FMA13393"
+      ],
+      "flow": [],
+      "relationship": {
+        "kind": "pattern",
+        "groups": [
+          {
+            "id": "tight-suboccipitals",
+            "label": "過活動・緊張／短縮：後頭下筋群",
+            "conceptIds": [
+              "FMA32530",
+              "FMA32531",
+              "FMA32532",
+              "FMA32533",
+              "FMA32534",
+              "FMA32535",
+              "FMA32536",
+              "FMA32537"
+            ],
+            "note": "参考画像では『頭を前に出す』と説明。描画対象は左右の大後頭直筋・小後頭直筋・上頭斜筋・下頭斜筋。個人の左右差を示すものではない。"
+          },
+          {
+            "id": "tight-levator",
+            "label": "過活動・緊張／短縮：肩甲挙筋",
+            "conceptIds": [
+              "FMA32540",
+              "FMA32541"
+            ],
+            "note": "参考画像では『肩が上がりやすい』と説明。概念の参照用として左右を表示。"
+          },
+          {
+            "id": "tight-upper-trapezius",
+            "label": "過活動・緊張／短縮：僧帽筋上部",
+            "conceptIds": [
+              "FMA33586",
+              "FMA33587"
+            ],
+            "note": "左右の僧帽筋上部（descending part／下行部）を割り当て。公式元データではFJ1521/FJ1521Mが存在し、IS-A親接続の欠落で公開カタログから漏れていたため補完。日本語元データに誤記があるので英語名・ELEMENT対応を根拠とする。"
+          },
+          {
+            "id": "tight-pectoralis-minor",
+            "label": "過活動・緊張／短縮：小胸筋",
+            "conceptIds": [
+              "FMA13375",
+              "FMA13376"
+            ],
+            "note": "参考画像では『肩が内に入りやすい』と説明。左右を参照表示。"
+          },
+          {
+            "id": "tight-pectoralis-major",
+            "label": "過活動・緊張／短縮：大胸筋",
+            "conceptIds": [
+              "FMA34690",
+              "FMA34691",
+              "FMA45874",
+              "FMA45875",
+              "FMA79979",
+              "FMA79980"
+            ],
+            "note": "参考画像では『巻き肩を助長』と説明。収録されている左右の鎖骨部・腹部・胸肋部を表示対象とする。"
+          },
+          {
+            "id": "weak-lower-trapezius",
+            "label": "抑制・弱化：僧帽筋下部",
+            "conceptIds": [
+              "FMA33581",
+              "FMA33583"
+            ],
+            "note": "左右の僧帽筋下部（ascending part／上行部）を割り当て。FJ1520/FJ1520Mを公開カタログへ追加。僧帽筋中部のtransverse partへ代用しない。"
+          },
+          {
+            "id": "weak-serratus",
+            "label": "抑制・弱化：前鋸筋",
+            "conceptIds": [
+              "FMA13398",
+              "FMA13399"
+            ],
+            "note": "参考画像では『肩甲骨を前に出す』と説明。左右を参照表示。"
+          },
+          {
+            "id": "weak-deep-neck",
+            "label": "抑制・弱化：頭長筋・頸長筋",
+            "conceptIds": [
+              "FMA46309",
+              "FMA46310",
+              "FMA46284",
+              "FMA46286",
+              "FMA46288"
+            ],
+            "note": "参考画像の青い深頸部の表現を記録。頭長筋は左右、頸長筋は収録確認できた左の上斜部・垂直中間部・下斜部のみ表示。右頸長筋の対応は未確認であり、右が弱くないことを示すものではない。"
+          },
+          {
+            "id": "weak-sternocleidomastoid",
+            "label": "抑制されやすい筋肉：胸鎖乳突筋（参考画像の分類）",
+            "conceptIds": [
+              "FMA13408",
+              "FMA13409"
+            ],
+            "note": "提供画像で青い『抑制されやすい筋肉』欄にある記載をそのまま保存。画像には『首の前側が緊張』とも記されている。個人の実測評価や一般的な分類へ自動変換しない。"
+          },
+          {
+            "id": "weak-scalenes",
+            "label": "抑制されやすい筋肉：斜角筋（参考画像の分類）",
+            "conceptIds": [
+              "FMA13388",
+              "FMA13389",
+              "FMA13390",
+              "FMA13391",
+              "FMA13392",
+              "FMA13393"
+            ],
+            "note": "提供画像の青い欄の分類を記録。画像には『呼吸が浅くなりやすい』と記載。左右の前・中・後斜角筋を参照表示する。"
+          }
+        ],
+        "relations": [
+          {
+            "id": "neck-posterior-anterior-contrast",
+            "fromGroupId": "tight-suboccipitals",
+            "toGroupId": "weak-deep-neck",
+            "kind": "contrast",
+            "directed": false,
+            "note": "後頭下筋群の過活動と深頸部の抑制を対比する。筋肉間の順路や牽引方向を意味しない。"
+          },
+          {
+            "id": "scapular-upper-lower-contrast",
+            "fromGroupId": "tight-upper-trapezius",
+            "toGroupId": "weak-lower-trapezius",
+            "kind": "contrast",
+            "directed": false,
+            "note": "僧帽筋上部（左右下行部）と下部（左右上行部）の過活動・抑制を対比する。双方とも公式元データの別ELEMENTへ割り当て済み。"
+          },
+          {
+            "id": "levator-lower-trapezius-contrast",
+            "fromGroupId": "tight-levator",
+            "toGroupId": "weak-lower-trapezius",
+            "kind": "contrast",
+            "directed": false,
+            "note": "画像に示された肩甲帯周囲の過活動群と抑制群を対比する。"
+          },
+          {
+            "id": "minor-serratus-contrast",
+            "fromGroupId": "tight-pectoralis-minor",
+            "toGroupId": "weak-serratus",
+            "kind": "contrast",
+            "directed": false,
+            "note": "小胸筋の過活動と前鋸筋の抑制を、画像内の肩甲帯の状態として対比する。"
+          },
+          {
+            "id": "major-serratus-contrast",
+            "fromGroupId": "tight-pectoralis-major",
+            "toGroupId": "weak-serratus",
+            "kind": "contrast",
+            "directed": false,
+            "note": "大胸筋と前鋸筋を過活動・抑制のグループとして対比する概念上の整理。直接の因果関係は指定しない。"
+          }
+        ]
+      },
+      "tightConceptIds": [
+        "FMA32530",
+        "FMA32531",
+        "FMA32532",
+        "FMA32533",
+        "FMA32534",
+        "FMA32535",
+        "FMA32536",
+        "FMA32537",
+        "FMA32540",
+        "FMA32541",
+        "FMA33586",
+        "FMA33587",
+        "FMA13375",
+        "FMA13376",
+        "FMA34690",
+        "FMA34691",
+        "FMA45874",
+        "FMA45875",
+        "FMA79979",
+        "FMA79980"
+      ],
+      "weakConceptIds": [
+        "FMA33581",
+        "FMA33583",
+        "FMA13398",
+        "FMA13399",
+        "FMA46309",
+        "FMA46310",
+        "FMA46284",
+        "FMA46286",
+        "FMA46288",
+        "FMA13408",
+        "FMA13409",
+        "FMA13388",
+        "FMA13389",
+        "FMA13390",
+        "FMA13391",
+        "FMA13392",
+        "FMA13393"
+      ],
+      "pathwayTitle": "上位交差性症候群（Upper Crossed Syndrome）",
+      "pathwayExplanation": "提供された参考画像では、首・肩・胸まわりの筋のアンバランスと、頭部前方位・巻き肩・猫背の関係が説明されている。このメモは、画像の過活動（緊張・短縮）と抑制（働きにくい）の分類を関係グループとして記録する。一本道の筋膜経線や、特定個人の診断・筋力評価として扱わない。",
+      "overallNote": "筋肉のつながりではなく、提供画像に記された筋群の状態を対比する概念メモ。痛みは指定されていない。収録筋は概念の参照として左右を対象とし、個人の左右差を推定しない。僧帽筋上部と下部は元データから公開カタログへの漏れを修正し、それぞれ左右へ割り当て済み。頸長筋は左3部のみ収録を確認でき、右側は形状未収録として残す。胸鎖乳突筋と斜角筋の状態は提供画像の分類を保存している。面は本来の筋肉色のまま、状態を細い赤青の輪郭で表示する。",
+      "provenance": "ユーザー提供画像 Documents/IMAGES/上位交差性症候群.png の分類と説明を記録。関係線は画像内のグループを対比として整理したもの。JSON作成日：2026-11-07。2026-11-07更新：僧帽筋上部・下部の元データを再調査し、カタログ漏れを修正して左右のIDを割り当てた。",
+      "camera": {
+        "position": [
+          1800,
+          1500,
+          800
+        ],
+        "target": [
+          0,
+          1380,
+          0
+        ]
+      },
+      "assignmentBasis": {
+        "type": "reference-pattern",
+        "scope": "SPLの交差とは独立した上位交差性症候群の参照パターン。左右両側を表示。",
+        "trapezius": {
+          "upper": [
+            "FMA33586",
+            "FMA33587"
+          ],
+          "lower": [
+            "FMA33581",
+            "FMA33583"
+          ],
+          "evidence": "BodyParts3D公式英語名・isa_element_parts.txt・元OBJの対応。日本語元データの上行/下行の誤記には従わない。"
+        },
+        "unavailableStructures": [
+          "右頸長筋：ローカル元データに対応形状なし"
+        ]
+      },
+      "sourceReferences": [
+        {
+          "title": "ユーザー提供画像：上位交差性症候群",
+          "path": "Documents/IMAGES/上位交差性症候群.png",
+          "use": "過活動・抑制グループの分類"
+        },
+        {
+          "title": "BodyParts3D 4.0 公式ローカルデータ",
+          "paths": [
+            "data/raw/extra/isa_parts_list_ja.txt",
+            "data/raw/extra/isa_inclusion_relation_list.txt",
+            "data/raw/isa_element_parts.txt"
+          ],
+          "use": "僧帽筋の左右・上部/下部・ELEMENTの確認"
+        }
+      ]
+    }
+  ]
+}

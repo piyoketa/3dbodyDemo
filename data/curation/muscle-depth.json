@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-03",
+  "updatedAt": "2026-11-07",
   "basis": "表層 (superficial) は、皮下の浅筋膜の直下にあり体表から触知できる第1層の筋とした。深層 (deep) はより深い層にある筋、mixed は層が混在する筋とした。標準的な体表解剖・肉眼解剖の記載に基づく明示対応であり、名称の正規表現から層を決定しない。ここに無い筋は unknown（未分類）として扱い、UI に件数を表示する。",
   "matchOrder": "laterality を除いた英語名の完全一致を先に評価し、次に「… of X」の X（基底筋名）で評価する。",
   "entries": [
@@ -13,6 +13,7 @@
     { "name": "external oblique", "depth": "superficial", "note": "腹壁第1層" },
     { "name": "gluteus maximus", "depth": "superficial", "note": "臀部第1層" },
     { "name": "tensor fasciae latae", "depth": "superficial", "note": "大腿外側第1層" },
+    { "name": "iliotibial tract", "depth": "superficial", "note": "大腿外側の筋膜組織。筋筋膜表示に含めるが筋肉そのものではない" },
     { "name": "sartorius", "depth": "superficial", "note": "大腿前面第1層" },
     { "name": "rectus femoris", "depth": "superficial", "note": "大腿前面第1層" },
     { "name": "vastus lateralis", "depth": "superficial", "note": "大腿前面外側の表層" },

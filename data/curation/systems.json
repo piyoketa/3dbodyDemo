@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-03",
-  "basis": "BodyParts3D 公式の isa_inclusion_relation_list.txt が示す IS-A 階層の部分木を、系統の根として採用する。名称の正規表現ではなく階層関係で判定する。筋頭部 (head of muscle organ) と筋の区域 (zone of muscle organ) は IS-A 上 muscle organ の下に置かれていないため、明示的に別の根として追加する。",
+  "updatedAt": "2026-11-07",
+  "basis": "BodyParts3D 公式の isa_inclusion_relation_list.txt が示す IS-A 階層の部分木を、系統の根として採用する。名称の正規表現ではなく階層関係で判定する。筋頭部・筋区域を別の根として追加し、zone of trapeziusからの親子関係が欠落する僧帽筋の上行部・下行部も公式IDを根として補う。腸脛靭帯は筋肉ではなく筋膜組織だが、筋筋膜のつながりを表示するためmuscle表示系統へ明示的に含める。",
   "systems": [
     {
       "id": "muscle",
@@ -17,6 +17,21 @@
           "conceptId": "FMA10474",
           "name": "zone of muscle organ",
           "note": "筋の区域（三角筋の肩峰部など）も同じ理由で別の根とする"
+        },
+        {
+          "conceptId": "FMA32555",
+          "name": "ascending part of trapezius",
+          "note": "僧帽筋下部。配布IS-Aには左右の子があるがzone of trapeziusからの接続がないため補完する。日本語原文の混乱を避け英語名とELEMENT対応を根拠にする"
+        },
+        {
+          "conceptId": "FMA32557",
+          "name": "descending part of trapezius",
+          "note": "僧帽筋上部。配布IS-Aの親への接続漏れを補完する。左右それぞれのFJ1521/FJ1521Mに対応"
+        },
+        {
+          "conceptId": "FMA51048",
+          "name": "iliotibial tract",
+          "note": "腸脛靭帯（腸脛筋膜）。筋ではないが筋筋膜表示に必要な組織として含める。左右の公式FMA58776/FMA58777とFJ1423/FJ1423Mを使用"
         }
       ]
     },

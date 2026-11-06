@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1760" height="1000" viewBox="0 0 1760 1000">
+<defs>
+ <linearGradient id="body" x2="1" y2="0"><stop stop-color="#414e5c"/><stop offset=".5" stop-color="#778593"/><stop offset="1" stop-color="#34414e"/></linearGradient>
+ <linearGradient id="muscle" x2="1" y2="0"><stop stop-color="#a55b52"/><stop offset=".5" stop-color="#bc7668"/><stop offset="1" stop-color="#86463f"/></linearGradient>
+ 
+ <pattern id="fibers" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(25)"><path d="M0 0V7" stroke="#fff" stroke-opacity=".17" stroke-width="2"/></pattern>
+ <style>text{font-family:'Noto Sans JP','Yu Gothic',sans-serif;fill:#e6edf3;font-size:16px} .muted{fill:#93a1b1;font-size:14px}.title{font-size:23px;font-weight:700}.section{fill:#a7b9cc;font-size:14px;font-weight:700;letter-spacing:1px}.label{font-size:15px}.fine{stroke:#dde7ef;stroke-width:1.5;fill:none}.line{stroke:#64758a;stroke-width:1;fill:none}.tight{fill:url(#muscle);stroke:#ed8587;stroke-width:1.5}.weak{fill:url(#muscle);stroke:#82b9e8;stroke-width:1.5}.related{fill:url(#muscle);stroke:#cfb8a6;stroke-width:1.3}</style>
+</defs>
+<rect width="1760" height="1000" fill="#0b0f14"/>
+<rect width="1760" height="69" fill="#121922"/><path d="M0 70H1760" stroke="#253140"/>
+<text x="26" y="43" class="title">筋肉アトラス</text><text x="273" y="43" class="muted">アトラス</text>
+<rect x="372" y="15" width="169" height="42" rx="8" fill="#22374c"/><text x="396" y="42">関係性メモ</text>
+<text x="1420" y="42" class="muted">個人メモ · 表示イメージ</text>
+<!-- Left memo list is independent of the right description tab. -->
+<rect x="24" y="94" width="280" height="880" rx="12" fill="#121922" stroke="#253140"/>
+<path d="M25 149H303" stroke="#253140"/><rect x="38" y="106" width="155" height="42" rx="6" fill="#22374c"/>
+<text x="57" y="134">メモ一覧</text><text x="272" y="133" class="muted">‹</text>
+<rect x="43" y="167" width="112" height="35" rx="6" fill="#24364b"/><text x="58" y="191" class="label">＋ 新規メモ</text>
+<rect x="43" y="220" width="242" height="114" rx="7" fill="#1c3043" stroke="#4e94cd"/>
+<text x="57" y="247" class="muted">01 · つながり</text><text x="57" y="277">左前鋸筋周辺の痛み</text><text x="57" y="302" class="muted">スパイラル・ライン</text><text x="57" y="323" style="font-size:12px;fill:#93a1b1">更新 2026-11-06</text>
+<rect x="43" y="346" width="242" height="98" rx="7" fill="#19222c"/><text x="57" y="373" class="muted">02 · つながり</text><text x="57" y="402" class="label">上を向くと左背部が痛い</text><text x="57" y="428" class="muted">下腿から背部の関連</text>
+<rect x="43" y="456" width="242" height="98" rx="7" fill="#19222c"/><text x="57" y="483" class="muted">03 · 関係性</text><text x="57" y="512">上位交差性症候群</text><text x="57" y="538" class="muted">過活動と抑制の対比</text>
+<text x="45" y="601" class="muted">つながり・関係性の両方を保存</text>
+<path d="M43 845H285" stroke="#253140"/>
+<rect x="43" y="863" width="242" height="36" rx="6" fill="#24364b"/><text x="111" y="887" class="label">JSONを開く</text>
+<rect x="43" y="911" width="242" height="36" rx="6" fill="#192b3c"/><text x="118" y="935" class="label">JSON保存</text>
+<g transform="translate(300 0)">
+<rect x="24" y="94" width="842" height="880" rx="12" fill="#11161d" stroke="#253140"/>
+<rect x="44" y="114" width="285" height="36" rx="7" fill="#202b37"/><text x="59" y="138" class="label">症状1 · 左前鋸筋周辺</text>
+<text x="658" y="138" class="muted">左後方からの模式図</text>
+<!-- The silhouette is deliberately a schematic, not a model-accurate anatomical rendering. -->
+<g fill="url(#body)" stroke="#8b99a7" stroke-opacity=".45" opacity=".5">
+ <ellipse cx="440" cy="226" rx="44" ry="56"/>
+ <path d="M416 272L409 304Q357 306 343 336L352 436L378 510L374 554Q396 586 442 583Q481 582 505 553L499 509L521 428L531 338Q516 309 470 304L464 273Z"/>
+ <path d="M344 330Q321 348 313 405L295 488L285 580Q289 605 305 588L325 502L351 438L368 357Z"/>
+ <path d="M530 331Q553 347 563 401L584 483L598 573Q596 602 581 582L556 497L528 433L508 355Z"/>
+ <path d="M375 552Q367 616 378 680L383 724L375 815L379 878L363 901Q358 917 407 910L414 874L424 786L430 714L441 602L445 580Z"/>
+ <path d="M445 580L449 607L459 710L475 783L479 875L472 900Q475 915 518 907L512 875L509 810L505 723L507 680Q523 609 504 553Z"/>
+</g>
+<!-- Contextual part boundaries -->
+<g fill="none" stroke="#a1adba" stroke-opacity=".22" stroke-width="1.4">
+ <path d="M411 304L440 375L470 304M440 283V545M349 347L408 375L376 435L440 455L502 432L475 375L526 345M378 465L439 488L498 464M378 489L440 514L499 489M380 518L441 538L501 517M380 555L419 611L395 687M502 554L468 610L488 690M383 727L403 758L382 843M504 728L484 760L508 845"/>
+</g>
+<!-- Distinct opaque selected parts, drawn schematically -->
+<path class="related" d="M418 279L405 307L429 345L436 316Z"/>
+<path class="weak" d="M427 326L380 350L395 386L430 365Z"/>
+<path class="weak" d="M428 368L397 389L415 402L432 382Z"/>
+<path class="related" d="M365 385L388 396L371 406L392 415L375 425L397 434L381 447L359 430Z"/>
+<path class="weak" d="M379 453L414 438L424 494L387 531L377 502Z"/>
+<path class="tight" d="M377 544Q390 539 398 555L394 600L378 619L371 575Z"/>
+<path class="related" d="M379 618L390 603L400 690L391 720L382 697Z"/>
+<path class="tight" d="M404 727L415 742L409 814L397 861L389 864L393 804Z"/>
+<path class="related" d="M380 739L390 751L386 819L380 857L373 849Z"/>
+<g fill="url(#fibers)">
+ <path d="M427 326L380 350L395 386L430 365Z"/><path d="M379 453L414 438L424 494L387 531L377 502Z"/>
+ <path d="M377 544Q390 539 398 555L394 600L378 619L371 575Z"/><path d="M404 727L415 742L409 814L397 861L389 864L393 804Z"/>
+</g>
+<!-- Labels and the pain marker -->
+<g class="line"><path d="M395 355L293 324H194"/><path d="M375 415L285 397H185"/><path d="M394 477L290 498H185"/><path d="M383 565L278 602H160"/><path d="M405 788L286 793H178"/></g>
+<text x="192" y="311" fill="#91c9ff">菱形筋 · 弱い</text><text x="185" y="384">前鋸筋</text>
+<text x="185" y="485" fill="#91c9ff">外腹斜筋 · 弱い</text><text x="109" y="589" fill="#ff9c9f">大腿筋膜張筋 · 硬い</text><text x="161" y="780" fill="#ff9c9f">前脛骨筋 · 硬い</text>
+<path d="M369 395L374 408L389 408L377 417L382 432L369 423L356 432L361 417L349 408L364 408Z" fill="#ff5f70" stroke="#fff" stroke-width="2"/>
+<circle cx="338" cy="403" r="12" fill="#af3648"/><text x="334" y="408" style="font-size:13px">1</text>
+<text x="557" y="181" class="muted">関連筋：元の筋肉色を維持</text>
+<text x="570" y="463" class="muted">その他：軽量全身モデル</text><text x="570" y="487" class="muted">不透明度 50%</text>
+<text x="546" y="648" class="muted">筋肉の色・筋線維を保持</text><text x="546" y="672" class="muted">赤青は細い輪郭のみ</text>
+<rect x="45" y="926" width="800" height="31" rx="6" fill="#19222d"/>
+<text x="60" y="947" class="muted">★ 痛み　 ● 関連筋　</text><text x="270" y="947" style="fill:#ff9199;font-size:14px">● 硬い</text><text x="358" y="947" style="fill:#83bfff;font-size:14px">● 弱い</text><text x="510" y="947" class="muted">背景 50% ━━━━━●━━━━</text>
+<text x="44" y="900" style="font-size:12px;fill:#77899b">模式図：筋肉の形状・位置・左右の交差は実装時に確認</text>
+<g class="line"><path d="M420 304L540 245H690"/><path d="M380 804L545 807H690"/></g>
+<text x="554" y="233" class="label">頭板状筋</text><text x="555" y="794" class="label">長腓骨筋</text></g>
+<!-- Right description tab has no memo list. -->
+<rect x="1186" y="94" width="550" height="880" rx="12" fill="#121922" stroke="#253140"/>
+<path d="M1187 149H1735" stroke="#253140"/><rect x="1202" y="106" width="105" height="42" rx="6" fill="#22374c"/><text x="1228" y="134">説明</text><text x="1697" y="133" class="muted">›</text>
+<text x="1208" y="190" class="title">左前鋸筋周辺の痛み</text><text x="1208" y="219" class="muted">トレーナーからの仮説</text><text x="1668" y="218" class="muted">編集</text>
+<text x="1208" y="265" class="section">01　痛みの症状</text><text x="1208" y="296">首を右下に向けると、</text><text x="1208" y="323">左前鋸筋周辺が痛む。</text>
+<text x="1208" y="372" class="section">02　関連する筋肉のつながり</text><text x="1208" y="405">頭板状筋 → 菱形筋 → 前鋸筋</text><text x="1208" y="436">→ 外腹斜筋 → 大腿筋膜張筋</text><text x="1208" y="467">→ 腸脛靭帯 → 前脛骨筋 → 長腓骨筋</text><text x="1208" y="497" class="muted">腸脛靭帯：形状は確認中 ／ 左右は個別指定</text>
+<text x="1208" y="543" class="section">03　概念の解説</text><text x="1208" y="577">スパイラル・ライン（SPL）</text><text x="1208" y="605" class="muted">らせん状のつながりとして捉える見方。</text><text x="1208" y="630" class="muted">このメモでは、共有された経路を記録。</text>
+<rect x="1206" y="660" width="244" height="105" rx="8" fill="#262026" stroke="#71414a"/><text x="1221" y="689" style="fill:#ee9b9f">硬い筋肉 / ほぐす</text><text x="1221" y="718" class="label">脛の筋肉</text><text x="1221" y="745" class="label">大腿筋膜張筋</text>
+<rect x="1463" y="660" width="250" height="105" rx="8" fill="#1b2531" stroke="#3b6080"/><text x="1478" y="689" style="fill:#93bfe6">弱い筋肉 / 鍛える</text><text x="1478" y="718" class="label">外腹斜筋</text><text x="1478" y="745" class="label">菱形筋</text>
+<text x="1208" y="793" style="font-size:12px;fill:#93a1b1">脛の筋肉の内訳は未確定。模型は表示方法の例。</text>
+<text x="1208" y="838" class="section">04　全体メモ</text><text x="1208" y="870" class="muted">脚の硬さや体幹の弱さが、背中の負担に</text><text x="1208" y="896" class="muted">関係している可能性。共有された仮説を記録。</text>
+<text x="1208" y="948" style="font-size:12px;fill:#77899b">関係性メモでは「順路」を「関係グループ」に切替</text>
+</svg>

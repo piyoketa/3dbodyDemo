@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-03",
+  "updatedAt": "2026-11-07",
   "basis": "筋肉の身体領域は IS-A 階層の「muscle of ...」祖先名（公式構造）から決める。筋頭部・筋区域はその祖先を持たないため、まず同名の基底筋概念の領域を引き、それでも決まらない場合だけ下の明示トークン表を使う。骨格は IS-A に領域の階層がないため、公式の英語名に含まれる骨名トークンとの明示対応で決める。トークンは長いものから順に評価する。",
   "regions": [
     { "id": "head", "labelJa": "頭部", "labelEn": "head" },
@@ -66,7 +66,7 @@
     { "region": "back", "tokens": ["trapezius", "latissimus", "rhomboid", "serratus posterior", "splenius", "semispinalis", "iliocostalis", "longissimus", "spinalis", "interspinalis", "intertransversarius", "rotator"] },
     { "region": "pelvis", "tokens": ["coccygeus", "puborectalis", "levator ani"] },
     { "region": "upper-limb", "tokens": ["deltoid", "biceps brachii", "triceps brachii", "pronator teres", "flexor carpi ulnaris", "adductor pollicis", "lumbrical of hand", "interosseous of hand"] },
-    { "region": "lower-limb", "tokens": ["rectus femoris", "vastus", "biceps femoris", "gastrocnemius", "flexor hallucis brevis", "adductor hallucis", "extensor hallucis brevis", "lumbrical", "plantar interosseous"] }
+    { "region": "lower-limb", "tokens": ["iliotibial tract", "rectus femoris", "vastus", "biceps femoris", "gastrocnemius", "flexor hallucis brevis", "adductor hallucis", "extensor hallucis brevis", "lumbrical", "plantar interosseous"] }
   ],
   "nerveGroupNames": {
     "branch of cranial nerve": "head"

@@ -1,6 +1,6 @@
 # 全身アトラス 収録範囲（自動生成）
 
-生成日時：2026-11-03T13:48:24.118Z
+生成日時：2026-11-06T15:49:28.421Z
 生成コマンド：`npm run prepare:atlas`
 出典：BodyParts3D 4.0 / isa_BP3D_4.0_obj_99.zip（ポリゴン99%削減版）
 ライセンス：CC BY 4.0 International
@@ -11,10 +11,10 @@
 
 | 系統 | 公開概念数 | 公開ELEMENT数 | 頂点数 | 三角形数 | 容量 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 筋肉 (muscle) | 380 | 403 | 1,656,047 | 2,311,852 | 172.9 MB |
+| 筋肉 (muscle) | 386 | 409 | 1,699,959 | 2,381,472 | 177.7 MB |
 | 骨格 (skeleton) | 200 | 203 | 278,497 | 505,532 | 31.8 MB |
 | 神経 (nerve) | 26 | 26 | 16,555 | 28,928 | 1.8 MB |
-| 合計 | 606 | 632 | 1,951,099 | 2,846,312 | 206.5 MB |
+| 合計 | 612 | 638 | 1,995,011 | 2,915,932 | 211.2 MB |
 
 ## 2. 系統 × 身体領域 × 左右（概念数）
 
@@ -24,10 +24,10 @@
 | 筋肉 | 頸部 | 30 | 27 | 1 | 0 | 0 | 58 |
 | 筋肉 | 胸部 | 4 | 4 | 5 | 0 | 0 | 13 |
 | 筋肉 | 腹部 | 1 | 1 | 0 | 0 | 0 | 2 |
-| 筋肉 | 背部・脊柱 | 26 | 26 | 4 | 0 | 0 | 56 |
+| 筋肉 | 背部・脊柱 | 28 | 28 | 4 | 0 | 0 | 60 |
 | 筋肉 | 骨盤・臀部 | 15 | 15 | 0 | 0 | 0 | 30 |
 | 筋肉 | 上肢 | 52 | 52 | 0 | 0 | 0 | 104 |
-| 筋肉 | 下肢 | 47 | 47 | 0 | 0 | 0 | 94 |
+| 筋肉 | 下肢 | 48 | 48 | 0 | 0 | 0 | 96 |
 | 骨格 | 頭部 | 8 | 8 | 6 | 0 | 0 | 22 |
 | 骨格 | 頸部 | 0 | 0 | 1 | 0 | 0 | 1 |
 | 骨格 | 胸部 | 12 | 12 | 0 | 0 | 0 | 24 |
@@ -49,7 +49,7 @@
 
 | 分類 | 概念数 |
 | --- | ---: |
-| 表層 (superficial) | 98 |
+| 表層 (superficial) | 104 |
 | 深層 (deep) | 282 |
 | 混在 (mixed) | 0 |
 | 未分類 (unknown) | 0 |
@@ -91,9 +91,9 @@
 | partsList | `data/raw/extra/isa_parts_list_ja.txt` | `e5f32398b916e259…` |
 | relations | `data/raw/extra/isa_inclusion_relation_list.txt` | `26e7d818e03a8c90…` |
 | elementParts | `data/raw/isa_element_parts.txt` | `a3de74423f943b0d…` |
-| systems | `data/curation/systems.json` | `269ac510f28fb300…` |
-| regions | `data/curation/regions.json` | `fd582112a099bf16…` |
-| muscleDepth | `data/curation/muscle-depth.json` | `c425833c6ffb74cc…` |
+| systems | `data/curation/systems.json` | `27b725f9fd66b9ee…` |
+| regions | `data/curation/regions.json` | `979898041be04b72…` |
+| muscleDepth | `data/curation/muscle-depth.json` | `fa74c145880c2095…` |
 | knownGaps | `data/curation/known-gaps.json` | `367db90a39a42027…` |
 
 OBJ 入力ディレクトリ：`data/raw/extracted/isa_BP3D_4.0_obj_99`

@@ -5,6 +5,7 @@ import AtlasControls from './components/AtlasControls.vue'
 import StructureBrowser from './components/StructureBrowser.vue'
 import LightweightPreview from './components/LightweightPreview.vue'
 import LightweightPanel from './components/LightweightPanel.vue'
+import ConnectionMemoWorkspace from './components/ConnectionMemoWorkspace.vue'
 import {
   DATA_SOURCE,
   SIDE_LABELS,
@@ -64,7 +65,10 @@ import type { ViewDirection } from './lib/anatomicalDirections'
 import { EXPLANATION_PRESET, type PresetStage } from './data/explanationPresets'
 
 type ViewMode = 'glb' | 'obj'
+type WorkspaceMode = 'atlas' | 'memos'
 
+const workspaceMode = ref<WorkspaceMode>('atlas')
+const memoWorkspaceRef = ref<InstanceType<typeof ConnectionMemoWorkspace> | null>(null)
 const viewMode = ref<ViewMode>('glb')
 const catalog = shallowRef<AtlasCatalog | null>(null)
 const catalogError = ref('')
@@ -236,6 +240,31 @@ async function loadPreviewManifest(): Promise<void> {
   } finally {
     previewManifestLoading.value = false
   }
+}
+
+function setWorkspaceMode(mode: WorkspaceMode): void {
+  if (workspaceMode.value === mode) return
+  if (
+    workspaceMode.value === 'memos' &&
+    memoWorkspaceRef.value?.hasUnsavedDraft() &&
+    typeof window !== 'undefined' &&
+    !window.confirm('未保存のメモ編集があります。破棄してアトラスへ移動しますか？')
+  ) {
+    return
+  }
+  if (workspaceMode.value === 'memos') memoWorkspaceRef.value?.discardDraft()
+  workspaceMode.value = mode
+  notice.value = ''
+  hideCandidate.value = null
+  if (mode === 'atlas') {
+    if (!catalog.value && !catalogError.value) void loadCatalog()
+    if (!previewManifest.value && !previewManifestError.value) void loadPreviewManifest()
+  }
+}
+
+function retryWorkspaceLoads(): void {
+  if (!catalog.value) void loadCatalog()
+  if (!previewManifest.value) void loadPreviewManifest()
 }
 
 function setViewMode(mode: ViewMode): void {
@@ -661,13 +690,35 @@ function isStageActive(stageId: string): boolean {
   <div class="app">
     <header class="app-header">
       <div>
-        <h1>BodyParts3D 全身アトラス</h1>
+        <h1>{{ workspaceMode === 'memos' ? '関係性メモ' : 'BodyParts3D 全身アトラス' }}</h1>
         <p class="app-subtitle">
-          Vue 3 + Three.js による筋肉・骨格・神経の閲覧（MVP-1 / 説明用表示）
+          {{
+            workspaceMode === 'memos'
+              ? '保存した関係性メモを、筋肉の形状と説明で確認する'
+              : 'Vue 3 + Three.js による筋肉・骨格・神経の閲覧（MVP-1 / 説明用表示）'
+          }}
         </p>
       </div>
       <div class="header-actions">
-        <div class="mode-switch" role="group" aria-label="表示方式">
+        <div class="mode-switch" role="group" aria-label="作業モード">
+          <button
+            type="button"
+            class="chip-button"
+            :aria-pressed="workspaceMode === 'atlas'"
+            @click="setWorkspaceMode('atlas')"
+          >
+            アトラス
+          </button>
+          <button
+            type="button"
+            class="chip-button"
+            :aria-pressed="workspaceMode === 'memos'"
+            @click="setWorkspaceMode('memos')"
+          >
+            関係性メモ
+          </button>
+        </div>
+        <div v-if="workspaceMode === 'atlas'" class="mode-switch" role="group" aria-label="表示方式">
           <button
             type="button"
             class="chip-button"
@@ -696,7 +747,7 @@ function isStageActive(stageId: string): boolean {
       </div>
     </header>
 
-    <main class="app-main">
+    <main v-if="workspaceMode === 'atlas'" class="app-main">
       <section class="viewer-pane">
         <template v-if="viewMode === 'glb'">
           <LightweightPreview
@@ -1085,6 +1136,30 @@ function isStageActive(stageId: string): boolean {
         </section>
         </template>
       </aside>
+    </main>
+
+    <main v-else class="app-main app-main--memos">
+      <ConnectionMemoWorkspace
+        v-if="catalog && previewManifest"
+        ref="memoWorkspaceRef"
+        :catalog="catalog"
+        :manifest="previewManifest"
+        @notice="showNotice"
+      />
+      <div v-else class="memo-workspace-loading">
+        <p v-if="!catalog && !catalogError" class="note" role="status">
+          カタログを読み込み中…
+        </p>
+        <p v-if="!previewManifest && !previewManifestError" class="note" role="status">
+          軽量GLBの部位メタデータを読み込み中…
+        </p>
+        <p v-if="catalogError" class="note note--warning" role="alert">{{ catalogError }}</p>
+        <p v-if="previewManifestError" class="note note--warning" role="alert">
+          {{ previewManifestError }}
+        </p>
+        <button type="button" class="action-button" @click="retryWorkspaceLoads">再試行</button>
+      </div>
+      <p v-if="notice" class="viewer-toast" role="status">{{ notice }}</p>
     </main>
   </div>
 </template>
