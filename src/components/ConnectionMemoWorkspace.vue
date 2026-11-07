@@ -4,6 +4,7 @@ import LightweightPreview from './LightweightPreview.vue'
 import ConnectionAnnotations from './ConnectionAnnotations.vue'
 import ConnectionMemoList from './ConnectionMemoList.vue'
 import ConnectionMemoDetails from './ConnectionMemoDetails.vue'
+import ConnectionSelectedStructure from './ConnectionSelectedStructure.vue'
 import ConnectionMemoEditor from './ConnectionMemoEditor.vue'
 import type { AtlasCatalog } from '../lib/anatomyModels'
 import type { PreviewManifest } from '../lib/lightweightParts'
@@ -44,6 +45,11 @@ import {
 import type { ConnectionViewStatus, SurfacePick } from '../lib/createLightweightPreview'
 import type { PositionedAnnotation } from '../lib/connectionAnnotations'
 import { createDefaultPreviewDisplayState } from '../lib/previewDisplayState'
+import {
+  cloneConnectionAppearance,
+  type ConnectionAppearance,
+} from '../lib/connectionAppearance'
+import { resolveSelectedStructures } from '../lib/connectionStructureDetails'
 import { loadSupplementalCatalog, mergeSupplementalCatalog, type SupplementalCatalog } from '../lib/supplementalAnatomy'
 
 const props = defineProps<{
@@ -91,6 +97,8 @@ const labelsVisible = ref(true)
 const annotations = ref<PositionedAnnotation[]>([])
 const connectionStatus = ref<ConnectionViewStatus | null>(null)
 const selectedConceptIds = ref<string[]>([])
+/** 硬い / 弱いの状態色スイッチ。メモ本体とは独立したセッション内の設定。 */
+const appearance = ref<ConnectionAppearance>(cloneConnectionAppearance())
 
 const editing = ref(false)
 const editorDraft = ref<ConnectionMemo | null>(null)
@@ -128,6 +136,9 @@ const detailPlan = computed(() =>
     : null,
 )
 const warnings = computed(() => detailPlan.value?.warnings ?? [])
+const selectedStructures = computed(() =>
+  resolveSelectedStructures(selectedConceptIds.value, catalog.value, displayMemo.value),
+)
 
 function storage(): StorageLike | null {
   if (typeof window === 'undefined') return null
@@ -223,6 +234,7 @@ function selectMemo(id: string): void {
   }
   finishEditing()
   selectedMemoId.value = id
+  selectedConceptIds.value = []
   persist()
 }
 
@@ -320,6 +332,7 @@ function deleteMemo(): void {
   const remaining = memos.value.filter((entry) => entry.id !== memo.id)
   selectedMemoId.value = selectedIdAfterDelete(memos.value, memo.id, selectedMemoId.value)
   memos.value = remaining
+  selectedConceptIds.value = []
   if (editing.value) finishEditing()
   persist()
   emit('notice', 'メモを削除しました。')
@@ -466,12 +479,23 @@ function focusConcept(conceptId: string): void {
     emit('notice', `概念 ${conceptId} はカタログにありません。`)
     return
   }
+  // 3Dクリックと同じ選択処理へ流し、カメラは既存の fit を維持する。
+  viewerRef.value?.selectConnectionConcepts([conceptId])
+  selectedConceptIds.value = [conceptId]
+  leftOpen.value = true
   rightOpen.value = true
   viewerRef.value?.fitConnectionElements(concept.elementIds)
 }
 
 function handleConceptSelect(conceptIds: string[]): void {
   selectedConceptIds.value = conceptIds
+  // 選択したら解説を見せる。閉じていた左ペインを開く。
+  if (conceptIds.length > 0) leftOpen.value = true
+}
+
+function clearConceptSelection(): void {
+  viewerRef.value?.selectConnectionConcepts([])
+  selectedConceptIds.value = []
 }
 
 function retryDetails(): void {
@@ -498,22 +522,27 @@ defineExpose({ hasUnsavedDraft, discardDraft })
     }"
   >
     <aside v-if="leftOpen" class="memo-pane memo-pane--left">
-      <ConnectionMemoList
-        :memos="memos"
-        :selected-id="selectedMemoId"
-        :loading="bundledLoading"
-        :failures="bundledFailures"
-        :cache-error="cacheError"
-        :storage-warning="storageWarning"
-        @select="selectMemo"
-        @new="createMemo"
-        @import-json="openJsonPicker"
-        @export-selected="exportSelected"
-        @export-all="exportAll"
-        @retry-file="retryBundledFile"
-        @reload-defaults="reloadDefaults"
-        @discard-cache="discardCache"
-      />
+      <div class="memo-pane-scroll">
+        <ConnectionMemoList
+          :memos="memos"
+          :selected-id="selectedMemoId"
+          :loading="bundledLoading"
+          :failures="bundledFailures"
+          :cache-error="cacheError"
+          :storage-warning="storageWarning"
+          @select="selectMemo"
+          @new="createMemo"
+          @import-json="openJsonPicker"
+          @export-selected="exportSelected"
+          @export-all="exportAll"
+          @retry-file="retryBundledFile"
+          @reload-defaults="reloadDefaults"
+          @discard-cache="discardCache"
+        />
+      </div>
+      <div class="memo-pane-scroll memo-pane-scroll--selected">
+        <ConnectionSelectedStructure :items="selectedStructures" @clear="clearConceptSelection" />
+      </div>
     </aside>
 
     <section class="memo-viewer-pane">
@@ -536,6 +565,12 @@ defineExpose({ hasUnsavedDraft, discardDraft })
         </button>
         <label class="memo-inline-toggle">
           <input v-model="labelsVisible" type="checkbox" /> 部位名
+        </label>
+        <label class="memo-inline-toggle">
+          <input v-model="appearance.showTightTint" type="checkbox" /> 硬い部位の色
+        </label>
+        <label class="memo-inline-toggle">
+          <input v-model="appearance.showWeakTint" type="checkbox" /> 弱い部位の色
         </label>
         <button
           type="button"
@@ -575,6 +610,7 @@ defineExpose({ hasUnsavedDraft, discardDraft })
           :catalog="catalog"
           :display="connectionDisplay"
           :connection-view="connectionRequest"
+          :connection-appearance="appearance"
           @notice="emit('notice', $event)"
           @connection-status="connectionStatus = $event"
           @annotations-change="annotations = $event"
@@ -602,6 +638,21 @@ defineExpose({ hasUnsavedDraft, discardDraft })
         </span>
         <span v-if="selectedConceptIds.length > 0" class="badge">
           選択: {{ selectedConceptIds.map((id) => catalog.concepts[id]?.japaneseName ?? id).join('、') }}
+        </span>
+      </div>
+
+      <div class="memo-legend" aria-label="色と線の凡例">
+        <span class="memo-legend-item">
+          <span class="memo-legend-swatch memo-legend-swatch--tight" aria-hidden="true"></span>
+          硬い（赤寄り）{{ appearance.showTightTint ? '' : '・色OFF' }}
+        </span>
+        <span class="memo-legend-item">
+          <span class="memo-legend-swatch memo-legend-swatch--weak" aria-hidden="true"></span>
+          弱い（青紫寄り）{{ appearance.showWeakTint ? '' : '・色OFF' }}
+        </span>
+        <span class="memo-legend-item">
+          <span class="memo-legend-swatch memo-legend-swatch--selected" aria-hidden="true"></span>
+          選択中の部位は外周だけ白線
         </span>
       </div>
 

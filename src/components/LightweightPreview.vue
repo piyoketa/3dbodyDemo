@@ -14,6 +14,7 @@ import type { PreviewDisplayState } from '../lib/previewDisplayState'
 import type { ViewDirection } from '../lib/anatomicalDirections'
 import type { AtlasCatalog } from '../lib/anatomyModels'
 import type { ConnectionViewRequest } from '../lib/connectionRenderPlan'
+import type { ConnectionAppearance } from '../lib/connectionAppearance'
 import type { PositionedAnnotation } from '../lib/connectionAnnotations'
 
 const props = defineProps<{
@@ -21,6 +22,7 @@ const props = defineProps<{
   display: PreviewDisplayState
   catalog?: AtlasCatalog
   connectionView?: ConnectionViewRequest | null
+  connectionAppearance?: ConnectionAppearance
 }>()
 
 const emit = defineEmits<{
@@ -48,6 +50,7 @@ onMounted(() => {
       catalog: props.catalog,
       display: props.display,
       connectionView: props.connectionView ?? null,
+      connectionAppearance: props.connectionAppearance,
       onStatusChange: (status) => emit('status-change', status),
       onSelectionChange: (selection) => emit('selection-change', selection),
       onHideRequest: (request) => emit('hide-request', request),
@@ -77,6 +80,12 @@ watch(
   (next) => viewer.value?.applyConnectionView(next ?? null),
 )
 
+watch(
+  // スイッチだけの変更は色と描画予約に留め、計画やカメラを触らない。
+  () => [props.connectionAppearance?.showTightTint, props.connectionAppearance?.showWeakTint],
+  () => viewer.value?.applyConnectionAppearance(props.connectionAppearance ?? null),
+)
+
 onBeforeUnmount(() => {
   viewer.value?.dispose()
   viewer.value = null
@@ -85,6 +94,10 @@ onBeforeUnmount(() => {
 defineExpose({
   applyConnectionView: (view: ConnectionViewRequest | null) =>
     viewer.value?.applyConnectionView(view),
+  applyConnectionAppearance: (appearance: ConnectionAppearance | null) =>
+    viewer.value?.applyConnectionAppearance(appearance),
+  selectConnectionConcepts: (conceptIds: readonly string[]) =>
+    viewer.value?.selectConnectionConcepts(conceptIds),
   setPainPickMode: (active: boolean) => viewer.value?.setPainPickMode(active),
   getCameraPose: () =>
     viewer.value?.getCameraPose() ?? { position: [0, 900, -2400], target: [0, 900, 0] },

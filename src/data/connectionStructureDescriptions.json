@@ -1,0 +1,523 @@
+{
+  "schemaVersion": 1,
+  "entries": {
+    "serratus-anterior": {
+      "summary": "胸郭の外側を覆う鋸歯状の筋で、肩甲骨を前外方へ押し出し、腕を前方へ挙げる動きを支える。挙上した上肢の保持と深呼吸の補助にも働く。",
+      "attachments": {
+        "origin": "第1〜第9肋骨の外面",
+        "insertion": "肩甲骨内側縁の前面（上角から下角にかけて）",
+        "note": "第1肋骨起始部は鎖骨下筋と連続することがある。"
+      },
+      "actions": ["肩甲骨の前突", "肩甲骨の上方回旋", "挙上した上肢の保持", "呼吸補助"],
+      "references": [
+        { "title": "Wikipedia: Serratus anterior muscle", "url": "https://en.wikipedia.org/wiki/Serratus_anterior_muscle" }
+      ]
+    },
+    "pectoralis-minor": {
+      "summary": "胸郭前上部の深層にあり、肩甲骨の烏口突起へ付く。肩甲骨を前下方へ引くことで肩甲骨の下制と下方回旋に働き、呼吸補助にも関わる。",
+      "attachments": {
+        "origin": "第3〜第5肋骨の前面",
+        "insertion": "肩甲骨の烏口突起"
+      },
+      "actions": ["肩甲骨の前下方への牽引", "肩甲骨の下制・下方回旋", "呼吸補助"],
+      "references": [
+        { "title": "Wikipedia: Pectoralis minor", "url": "https://en.wikipedia.org/wiki/Pectoralis_minor" }
+      ]
+    },
+    "rhomboid-major": {
+      "summary": "僧帽筋の深層で肩甲骨内側縁に付き、肩甲骨を内側上方へ引き寄せる。肩甲骨の後退と下制、内縁の固定に働く。",
+      "attachments": {
+        "origin": "第5〜第8胸椎の棘突起",
+        "insertion": "肩甲骨内側縁（肩甲棘根部より下方）"
+      },
+      "actions": ["肩甲骨の後退", "肩甲骨の下制", "肩甲骨内縁の固定"],
+      "references": [
+        { "title": "Wikipedia: Rhomboid major muscle", "url": "https://en.wikipedia.org/wiki/Rhomboid_major_muscle" }
+      ]
+    },
+    "rhomboid-minor": {
+      "summary": "大菱形筋の上方に位置し、肩甲棘の根部付近へ付く。肩甲骨を内側上方へ引く点は大菱形筋と同じだが、起始は下位頸椎から上位胸椎である。",
+      "attachments": {
+        "origin": "第6・第7頸椎と第1胸椎の棘突起",
+        "insertion": "肩甲骨内側縁の肩甲棘根部"
+      },
+      "actions": ["肩甲骨の後退", "肩甲骨の下制", "肩甲骨内縁の固定"],
+      "references": [
+        { "title": "Wikipedia: Rhomboid minor muscle", "url": "https://en.wikipedia.org/wiki/Rhomboid_minor_muscle" }
+      ]
+    },
+    "scalenus-posterior": {
+      "summary": "斜角筋のうち最も後方に位置し、下位頸椎から第2肋骨へ走る。頸椎の側屈と肋骨の挙上に働く。",
+      "attachments": {
+        "origin": "第5〜第7頸椎横突起の後結節",
+        "insertion": "第2肋骨の外面"
+      },
+      "actions": ["頸椎の側屈", "肋骨の挙上（呼吸補助）"],
+      "references": [
+        { "title": "Wikipedia: Scalene muscles", "url": "https://en.wikipedia.org/wiki/Scalene_muscles" }
+      ]
+    },
+    "scalenus-medius": {
+      "summary": "斜角筋の中で最も大きく、第1肋骨へ付く。頸椎の側屈と肋骨挙上に働き、腕神経叢と鎖骨下動脈の通路の後壁を作る。",
+      "attachments": {
+        "origin": "第3〜第7頸椎横突起の後結節",
+        "insertion": "第1肋骨の上面"
+      },
+      "actions": ["頸椎の側屈", "肋骨の挙上（呼吸補助）"],
+      "references": [
+        { "title": "Wikipedia: Scalene muscles", "url": "https://en.wikipedia.org/wiki/Scalene_muscles" }
+      ]
+    },
+    "scalenus-anterior": {
+      "summary": "斜角筋の最前方に位置し、第1肋骨の斜角筋結節へ付く。腕神経叢と鎖骨下動脈は本筋と中斜角筋の間を通る。頸椎の屈曲・側屈と肋骨挙上に働く。",
+      "attachments": {
+        "origin": "第3〜第6頸椎横突起の前結節",
+        "insertion": "第1肋骨の斜角筋結節"
+      },
+      "actions": ["頸椎の屈曲", "頸椎の側屈", "肋骨の挙上（呼吸補助）"],
+      "references": [
+        { "title": "Wikipedia: Scalene muscles", "url": "https://en.wikipedia.org/wiki/Scalene_muscles" }
+      ]
+    },
+    "sternocleidomastoid": {
+      "summary": "胸骨柄と鎖骨内側から乳様突起へ斜めに走る筋。片側では頸を反対側へ回旋し同側へ側屈、両側では頸を前屈させる。呼吸補助として胸郭を持ち上げる。",
+      "attachments": {
+        "origin": "胸骨柄の前面と鎖骨の内側1/3",
+        "insertion": "側頭骨の乳様突起と後頭骨の上項線外側部"
+      },
+      "actions": ["頸の反対側への回旋", "頸の同側への側屈", "両側で頸の前屈", "呼吸補助"],
+      "references": [
+        { "title": "Wikipedia: Sternocleidomastoid muscle", "url": "https://en.wikipedia.org/wiki/Sternocleidomastoid_muscle" }
+      ]
+    },
+    "tensor-fasciae-latae": {
+      "summary": "上前腸骨棘から起こり腸脛靭帯へ続く短い筋。股関節の屈曲・外転・内旋に働き、腸脛靭帯を介して膝外側の安定に関わる。",
+      "attachments": {
+        "origin": "上前腸骨棘と腸骨稜の前部",
+        "insertion": "腸脛靭帯を経て脛骨外側顆（Gerdy結節）"
+      },
+      "actions": ["股関節の屈曲", "股関節の外転", "股関節の内旋", "膝外側の安定"],
+      "references": [
+        { "title": "Wikipedia: Tensor fasciae latae muscle", "url": "https://en.wikipedia.org/wiki/Tensor_fasciae_latae_muscle" }
+      ]
+    },
+    "tibialis-anterior": {
+      "summary": "下腿前面の主要な背屈筋で、足関節を背屈し足を内反させる。歩行時のつま先のクリアランスに関わる。",
+      "attachments": {
+        "origin": "脛骨外側面と骨間膜",
+        "insertion": "内側楔状骨と第1中足骨の底"
+      },
+      "actions": ["足関節の背屈", "足の内反"],
+      "references": [
+        { "title": "Wikipedia: Tibialis anterior muscle", "url": "https://en.wikipedia.org/wiki/Tibialis_anterior_muscle" }
+      ]
+    },
+    "fibularis-longus": {
+      "summary": "腓骨外側から起こり、足底を横切って内側へ回り込む。足の外反と底屈に働き、足の横アーチを支える。",
+      "attachments": {
+        "origin": "腓骨の外側面（上部から中部）",
+        "insertion": "第1中足骨底と内側楔状骨（足底側）"
+      },
+      "actions": ["足の外反", "足関節の底屈", "足の横アーチの保持"],
+      "references": [
+        { "title": "Wikipedia: Fibularis longus", "url": "https://en.wikipedia.org/wiki/Fibularis_longus" }
+      ]
+    },
+    "splenius-capitis": {
+      "summary": "項部表層の筋で、胸椎から乳様突起へ斜め上方に走る。頸の同側回旋と伸展、頭部の保持に働く。",
+      "attachments": {
+        "origin": "項靭帯の下半と第7頸椎〜第3・第4胸椎の棘突起",
+        "insertion": "側頭骨の乳様突起と後頭骨の上項線"
+      },
+      "actions": ["頸の同側への回旋", "頸の伸展", "頭部の姿勢保持"],
+      "references": [
+        { "title": "Wikipedia: Splenius capitis muscle", "url": "https://en.wikipedia.org/wiki/Splenius_capitis_muscle" }
+      ]
+    },
+    "iliocostalis-lumborum": {
+      "summary": "脊柱起立筋のうち最外側の列の腰部で、腸骨稜から下位肋骨へ走る。脊柱の伸展と同側側屈に働く。",
+      "attachments": {
+        "origin": "腸骨稜と胸腰筋膜（腰椎部）",
+        "insertion": "下位肋骨の角"
+      },
+      "actions": ["脊柱の伸展", "脊柱の同側への側屈"],
+      "references": [
+        { "title": "Wikipedia: Iliocostalis", "url": "https://en.wikipedia.org/wiki/Iliocostalis" }
+      ]
+    },
+    "iliocostalis-thoracis": {
+      "summary": "胸腸肋筋（胸部）は下位肋骨から上位肋骨へ走る。胸椎の伸展と同側側屈、肋骨の挙上に関わる。",
+      "attachments": {
+        "origin": "下位肋骨（第7〜第12肋骨）の角",
+        "insertion": "上位肋骨（第1〜第6肋骨）の角"
+      },
+      "actions": ["胸椎の伸展", "胸椎の同側への側屈", "肋骨の挙上"],
+      "references": [
+        { "title": "Wikipedia: Iliocostalis", "url": "https://en.wikipedia.org/wiki/Iliocostalis" }
+      ]
+    },
+    "iliocostalis-cervicis": {
+      "summary": "頸腸肋筋（頸部）は上位肋骨から頸椎横突起へ走る。頸椎の伸展と同側側屈に働く。",
+      "attachments": {
+        "origin": "上位肋骨（第3〜第6肋骨）の角",
+        "insertion": "第4〜第6頸椎の横突起"
+      },
+      "actions": ["頸椎の伸展", "頸椎の同側への側屈"],
+      "references": [
+        { "title": "Wikipedia: Iliocostalis", "url": "https://en.wikipedia.org/wiki/Iliocostalis" }
+      ]
+    },
+    "longissimus-thoracis": {
+      "summary": "脊柱起立筋のうち最長筋の胸部で、腰部から胸椎・肋骨へ走る。脊柱の伸展と側屈、姿勢の保持に働く。",
+      "attachments": {
+        "origin": "胸腰筋膜、腰椎の副突起、下位胸椎の横突起",
+        "insertion": "上位胸椎の横突起と下位肋骨"
+      },
+      "actions": ["脊柱の伸展", "脊柱の同側への側屈", "体幹の姿勢保持"],
+      "references": [
+        { "title": "Wikipedia: Longissimus", "url": "https://en.wikipedia.org/wiki/Longissimus" }
+      ]
+    },
+    "longissimus-capitis": {
+      "summary": "最長筋のうち頭部へ向かう線維で、上位胸椎から乳様突起へ走る。頸の伸展と同側回旋、頭部の保持に働く。",
+      "attachments": {
+        "origin": "上位胸椎の横突起と中位頸椎の関節突起",
+        "insertion": "側頭骨の乳様突起"
+      },
+      "actions": ["頸の伸展", "頸の同側への回旋", "頭部の姿勢保持"],
+      "references": [
+        { "title": "Wikipedia: Longissimus", "url": "https://en.wikipedia.org/wiki/Longissimus" }
+      ]
+    },
+    "longissimus-cervicis": {
+      "summary": "最長筋のうち頸部へ向かう線維で、上位胸椎から頸椎横突起へ走る。頸椎の伸展と同側回旋に働く。",
+      "attachments": {
+        "origin": "上位胸椎（第1〜第5胸椎）の横突起",
+        "insertion": "第2〜第6頸椎の横突起"
+      },
+      "actions": ["頸椎の伸展", "頸椎の同側への回旋"],
+      "references": [
+        { "title": "Wikipedia: Longissimus", "url": "https://en.wikipedia.org/wiki/Longissimus" }
+      ]
+    },
+    "spinalis-thoracis": {
+      "summary": "脊柱起立筋の最も内側の列で、棘突起どうしを結ぶように走る。胸椎の伸展に働き、姿勢の保持を助ける。",
+      "attachments": {
+        "origin": "下位胸椎と上位腰椎の棘突起",
+        "insertion": "上位胸椎（第1〜第8胸椎）の棘突起"
+      },
+      "actions": ["脊柱の伸展", "体幹の姿勢保持"],
+      "references": [
+        { "title": "Wikipedia: Spinalis", "url": "https://en.wikipedia.org/wiki/Spinalis" }
+      ]
+    },
+    "rectus-capitis-posterior-major": {
+      "summary": "後頭下筋群の一つで、軸椎の棘突起から後頭骨へ走る。頭の伸展と同側回旋、頭位の微調整に働く。",
+      "attachments": {
+        "origin": "軸椎（第2頸椎）の棘突起",
+        "insertion": "後頭骨の下項線外側部"
+      },
+      "actions": ["頭の伸展", "頭の同側への回旋", "頭位の微調整"],
+      "references": [
+        { "title": "Wikipedia: Rectus capitis posterior major muscle", "url": "https://en.wikipedia.org/wiki/Rectus_capitis_posterior_major_muscle" }
+      ]
+    },
+    "rectus-capitis-posterior-minor": {
+      "summary": "後頭下筋群の一つで、環椎の後結節から後頭骨へ走る。頭の伸展に働き、上位頸椎の安定に関わる。",
+      "attachments": {
+        "origin": "環椎（第1頸椎）の後結節",
+        "insertion": "後頭骨の下項線内側部"
+      },
+      "actions": ["頭の伸展", "上位頸椎の安定"],
+      "references": [
+        { "title": "Wikipedia: Rectus capitis posterior minor muscle", "url": "https://en.wikipedia.org/wiki/Rectus_capitis_posterior_minor_muscle" }
+      ]
+    },
+    "obliquus-capitis-superior": {
+      "summary": "後頭下筋群の一つで、環椎横突起から後頭骨へ走る。頭の伸展と側屈に関わる。",
+      "attachments": {
+        "origin": "環椎の横突起",
+        "insertion": "後頭骨（下項線より上方の部分）"
+      },
+      "actions": ["頭の伸展", "頭の側屈"],
+      "references": [
+        { "title": "Wikipedia: Obliquus capitis superior muscle", "url": "https://en.wikipedia.org/wiki/Obliquus_capitis_superior_muscle" }
+      ]
+    },
+    "obliquus-capitis-inferior": {
+      "summary": "後頭下筋群の一つで、軸椎棘突起から環椎横突起へ走る。環椎（ひいては頭部）を同側へ回旋させる。",
+      "attachments": {
+        "origin": "軸椎（第2頸椎）の棘突起",
+        "insertion": "環椎（第1頸椎）の横突起"
+      },
+      "actions": ["環椎・頭部の同側への回旋"],
+      "references": [
+        { "title": "Wikipedia: Obliquus capitis inferior muscle", "url": "https://en.wikipedia.org/wiki/Obliquus_capitis_inferior_muscle" }
+      ]
+    },
+    "levator-scapulae": {
+      "summary": "上位頸椎から肩甲骨上角へ走る筋。肩甲骨を挙上し、頸を同側へ側屈させる。肩甲骨挙上位では下制にも働く。",
+      "attachments": {
+        "origin": "第1〜第4頸椎の横突起",
+        "insertion": "肩甲骨内側縁の上角"
+      },
+      "actions": ["肩甲骨の挙上", "肩甲骨の下制（挙上位で）", "頸の同側への側屈"],
+      "references": [
+        { "title": "Wikipedia: Levator scapulae muscle", "url": "https://en.wikipedia.org/wiki/Levator_scapulae_muscle" }
+      ]
+    },
+    "trapezius-ascending": {
+      "summary": "僧帽筋の下部（上行部）で、下位頸椎〜中部胸椎の棘突起から肩甲棘内側端・肩峰へ走る。肩甲骨を下制し、上方回旋にも関わる。",
+      "attachments": {
+        "origin": "第6頸椎〜第3胸椎の棘突起",
+        "insertion": "肩甲骨の肩甲棘内側端と肩峰"
+      },
+      "actions": ["肩甲骨の下制", "肩甲骨の上方回旋", "肩甲骨の後退"],
+      "references": [
+        { "title": "Wikipedia: Trapezius", "url": "https://en.wikipedia.org/wiki/Trapezius" }
+      ]
+    },
+    "trapezius-descending": {
+      "summary": "僧帽筋の上部（下行部）で、後頭骨・項靭帯から鎖骨外側1/3・肩峰へ走る。肩甲骨を挙上し、上方回旋に働く。",
+      "attachments": {
+        "origin": "後頭骨の上項線、項靭帯、第1〜第7頸椎の棘突起",
+        "insertion": "鎖骨の外側1/3と肩峰"
+      },
+      "actions": ["肩甲骨の挙上", "肩甲骨の上方回旋", "頸の伸展・同側側屈"],
+      "references": [
+        { "title": "Wikipedia: Trapezius", "url": "https://en.wikipedia.org/wiki/Trapezius" }
+      ]
+    },
+    "pectoralis-major-clavicular": {
+      "summary": "大胸筋の鎖骨部。鎖骨内側から起こり上腕骨へ付く。上腕の屈曲、水平内転、内旋に働く。",
+      "attachments": {
+        "origin": "鎖骨の内側1/2",
+        "insertion": "上腕骨の大結節稜（上腕二頭筋溝の外唇）"
+      },
+      "actions": ["上腕の屈曲", "上腕の水平内転", "上腕の内旋"],
+      "references": [
+        { "title": "Wikipedia: Pectoralis major", "url": "https://en.wikipedia.org/wiki/Pectoralis_major" }
+      ]
+    },
+    "pectoralis-major-sternocostal": {
+      "summary": "大胸筋の胸肋部。胸骨と上位肋軟骨から起こり、上腕の内転と内旋、水平内転に働く。",
+      "attachments": {
+        "origin": "胸骨前面と上位6〜7肋軟骨",
+        "insertion": "上腕骨の大結節稜（上腕二頭筋溝の外唇）"
+      },
+      "actions": ["上腕の内転", "上腕の内旋", "上腕の水平内転"],
+      "references": [
+        { "title": "Wikipedia: Pectoralis major", "url": "https://en.wikipedia.org/wiki/Pectoralis_major" }
+      ]
+    },
+    "pectoralis-major-abdominal": {
+      "summary": "大胸筋の腹部。腹直筋鞘の前葉から起こる最下方の線維で、上腕の内転・内旋と下方への牽引に働く。",
+      "attachments": {
+        "origin": "腹直筋鞘の前葉",
+        "insertion": "上腕骨の大結節稜（上腕二頭筋溝の外唇）"
+      },
+      "actions": ["上腕の内転", "上腕の内旋", "挙上した上腕の下方への牽引"],
+      "references": [
+        { "title": "Wikipedia: Pectoralis major", "url": "https://en.wikipedia.org/wiki/Pectoralis_major" }
+      ]
+    },
+    "biceps-femoris-long-head": {
+      "summary": "大腿二頭筋の長頭。坐骨結節から起こり腓骨頭へ付く。股関節の伸展と膝の屈曲、下腿の外旋に働く。",
+      "attachments": {
+        "origin": "坐骨結節",
+        "insertion": "腓骨頭",
+        "note": "長頭だけが坐骨結節から起こり、股関節をまたぐ。"
+      },
+      "actions": ["股関節の伸展", "膝の屈曲", "下腿の外旋"],
+      "references": [
+        { "title": "Wikipedia: Biceps femoris muscle", "url": "https://en.wikipedia.org/wiki/Biceps_femoris_muscle" }
+      ]
+    },
+    "biceps-femoris-short-head": {
+      "summary": "大腿二頭筋の短頭。大腿骨の粗線外側唇から起こり腓骨頭へ付く。膝の屈曲と下腿の外旋に働き、股関節はまたがない。",
+      "attachments": {
+        "origin": "大腿骨粗線の外側唇と外側筋間中隔",
+        "insertion": "腓骨頭",
+        "note": "短頭は坐骨結節から起始しない（坐骨起始は長頭のみ）。"
+      },
+      "actions": ["膝の屈曲", "下腿の外旋"],
+      "references": [
+        { "title": "Wikipedia: Biceps femoris muscle", "url": "https://en.wikipedia.org/wiki/Biceps_femoris_muscle" }
+      ]
+    },
+    "iliotibial-tract": {
+      "summary": "大腿筋膜張筋と大殿筋の腱膜が集まってできる大腿外側の線維束で、脛骨外側顆へ付く。膝外側の安定と、立脚期の衝撃伝達に関わる。",
+      "attachments": {
+        "origin": "大腿筋膜張筋・大殿筋の腱膜（上前腸骨棘と腸骨稜）",
+        "insertion": "脛骨外側顆（Gerdy結節）",
+        "note": "靭帯ではなく筋膜性の線維束として扱われる。"
+      },
+      "actions": ["膝外側の安定", "股関節外側の張力伝達"],
+      "references": [
+        { "title": "Wikipedia: Iliotibial tract", "url": "https://en.wikipedia.org/wiki/Iliotibial_tract" }
+      ]
+    },
+    "external-oblique": {
+      "summary": "腹部表層の筋で、外側上方から内下方へ走る。体幹を同側へ側屈し、反対側へ回旋させる。腹圧の上昇にも働く。",
+      "attachments": {
+        "origin": "第5〜第12肋骨の外面",
+        "insertion": "腸骨稜、白線、腹直筋鞘"
+      },
+      "actions": ["体幹の同側への側屈", "体幹の反対側への回旋", "体幹の屈曲", "腹圧の上昇"],
+      "references": [
+        { "title": "Wikipedia: Abdominal external oblique muscle", "url": "https://en.wikipedia.org/wiki/Abdominal_external_oblique_muscle" }
+      ]
+    },
+    "internal-oblique": {
+      "summary": "腹部中層の筋で、外腹斜筋と線維の向きが交差する。体幹を同側へ回旋・側屈させ、腹圧を高める。",
+      "attachments": {
+        "origin": "腸骨稜、鼠径靭帯",
+        "insertion": "下位3肋骨、白線、腹直筋鞘"
+      },
+      "actions": ["体幹の同側への回旋", "体幹の同側への側屈", "体幹の屈曲", "腹圧の上昇"],
+      "references": [
+        { "title": "Wikipedia: Abdominal internal oblique muscle", "url": "https://en.wikipedia.org/wiki/Abdominal_internal_oblique_muscle" }
+      ]
+    },
+    "linea-alba": {
+      "summary": "左右の腹直筋鞘前葉が正中で合わさってできる腱膜性の白い帯。臍を中心に上下へ走り、腹壁正中の支持に関わる。",
+      "attachments": {
+        "origin": "剣状突起から恥骨結合にかけての腹直筋鞘の交差",
+        "insertion": "恥骨結合、恥骨稜",
+        "note": "臍部は結合組織が薄く、腹壁ヘルニアの好発部位となる。"
+      },
+      "actions": ["腹壁正中の支持", "腹圧に対する腹壁の補強"],
+      "references": [
+        { "title": "Wikipedia: Linea alba (abdomen)", "url": "https://en.wikipedia.org/wiki/Linea_alba_(abdomen)" }
+      ]
+    },
+    "sacrotuberous-ligament": {
+      "summary": "仙骨後面から坐骨結節へ走る強靭な靭帯。仙腸関節の安定を助け、坐骨神経が通る大坐骨孔の後縁を作る。",
+      "attachments": {
+        "origin": "仙骨・尾骨の後面と後腸骨棘",
+        "insertion": "坐骨結節",
+        "note": "仙結節靭帯と仙棘靭帯が大坐骨孔・小坐骨孔を区分する。"
+      },
+      "actions": ["仙腸関節の安定", "仙骨の回旋の制限"],
+      "references": [
+        { "title": "Wikipedia: Sacrotuberous ligament", "url": "https://en.wikipedia.org/wiki/Sacrotuberous_ligament" }
+      ]
+    },
+    "thoracolumbar-fascia-posterior": {
+      "summary": "胸腰部後面を覆う筋膜で、脊柱起立筋を包み、棘突起・棘上靭帯から腸骨稜へ張る。体幹伸展時の張力伝達と腰部の安定に関わる。",
+      "attachments": {
+        "origin": "胸椎・腰椎の棘突起と棘上靭帯",
+        "insertion": "腸骨稜、腰椎横突起",
+        "note": "後葉は多裂筋・脊柱起立筋の後面を覆う。"
+      },
+      "actions": ["体幹伸展時の張力伝達", "腰部の安定"],
+      "references": [
+        { "title": "Wikipedia: Thoracolumbar fascia", "url": "https://en.wikipedia.org/wiki/Thoracolumbar_fascia" }
+      ]
+    },
+    "longus-colli-superior-oblique": {
+      "summary": "頸長筋の上斜部。上位頸椎の横突起から環椎前結節へ走り、頸椎の前屈と軽度の側屈に働く。",
+      "attachments": {
+        "origin": "第3〜第5頸椎の横突起",
+        "insertion": "環椎（第1頸椎）の前結節"
+      },
+      "actions": ["頸椎の前屈", "頸椎の軽度の側屈"],
+      "references": [
+        { "title": "Wikipedia: Longus colli muscle", "url": "https://en.wikipedia.org/wiki/Longus_colli_muscle" }
+      ]
+    },
+    "longus-colli-vertical": {
+      "summary": "頸長筋の垂直中間部。椎体前面を上下に走り、頸椎を前屈させる。頸部前面の深層に位置する。",
+      "attachments": {
+        "origin": "上位胸椎・下位頸椎の椎体前面",
+        "insertion": "上位頸椎（第2〜第4頸椎）の椎体前面"
+      },
+      "actions": ["頸椎の前屈"],
+      "references": [
+        { "title": "Wikipedia: Longus colli muscle", "url": "https://en.wikipedia.org/wiki/Longus_colli_muscle" }
+      ]
+    },
+    "longus-colli-inferior-oblique": {
+      "summary": "頸長筋の下斜部。上位胸椎・下位頸椎の椎体から下位頸椎の横突起へ走り、頸椎の前屈と軽度の側屈に働く。",
+      "attachments": {
+        "origin": "上位胸椎と下位頸椎（第5・第6頸椎）の椎体前面",
+        "insertion": "下位頸椎（第5・第6頸椎）の横突起"
+      },
+      "actions": ["頸椎の前屈", "頸椎の軽度の側屈"],
+      "references": [
+        { "title": "Wikipedia: Longus colli muscle", "url": "https://en.wikipedia.org/wiki/Longus_colli_muscle" }
+      ]
+    },
+    "longus-capitis": {
+      "summary": "頸椎前面の深層筋で、中位頸椎から後頭骨底部へ走る。頭部の屈曲と頸椎の安定に働く。",
+      "attachments": {
+        "origin": "中位頸椎（第3〜第6頸椎）の椎体・横突起",
+        "insertion": "後頭骨の底部"
+      },
+      "actions": ["頭部の屈曲", "頸椎の安定"],
+      "references": [
+        { "title": "Wikipedia: Longus capitis muscle", "url": "https://en.wikipedia.org/wiki/Longus_capitis_muscle" }
+      ]
+    }
+  },
+  "conceptToEntry": {
+    "FMA13337": "external-oblique",
+    "FMA13375": "pectoralis-minor",
+    "FMA13376": "pectoralis-minor",
+    "FMA13382": "rhomboid-major",
+    "FMA13384": "rhomboid-minor",
+    "FMA13388": "scalenus-posterior",
+    "FMA13389": "scalenus-posterior",
+    "FMA13390": "scalenus-medius",
+    "FMA13391": "scalenus-medius",
+    "FMA13392": "scalenus-anterior",
+    "FMA13393": "scalenus-anterior",
+    "FMA13398": "serratus-anterior",
+    "FMA13399": "serratus-anterior",
+    "FMA13408": "sternocleidomastoid",
+    "FMA13409": "sternocleidomastoid",
+    "FMA22425": "tensor-fasciae-latae",
+    "FMA22544": "tibialis-anterior",
+    "FMA22552": "fibularis-longus",
+    "FMA22728": "splenius-capitis",
+    "FMA22741": "iliocostalis-lumborum",
+    "FMA22743": "iliocostalis-thoracis",
+    "FMA22745": "iliocostalis-cervicis",
+    "FMA22753": "longissimus-thoracis",
+    "FMA22756": "longissimus-capitis",
+    "FMA22758": "longissimus-cervicis",
+    "FMA22780": "spinalis-thoracis",
+    "FMA32530": "rectus-capitis-posterior-major",
+    "FMA32531": "rectus-capitis-posterior-major",
+    "FMA32532": "rectus-capitis-posterior-minor",
+    "FMA32533": "rectus-capitis-posterior-minor",
+    "FMA32534": "obliquus-capitis-superior",
+    "FMA32535": "obliquus-capitis-superior",
+    "FMA32536": "obliquus-capitis-inferior",
+    "FMA32537": "obliquus-capitis-inferior",
+    "FMA32540": "levator-scapulae",
+    "FMA32541": "levator-scapulae",
+    "FMA33581": "trapezius-ascending",
+    "FMA33583": "trapezius-ascending",
+    "FMA33586": "trapezius-descending",
+    "FMA33587": "trapezius-descending",
+    "FMA34690": "pectoralis-major-clavicular",
+    "FMA34691": "pectoralis-major-clavicular",
+    "FMA45874": "pectoralis-major-abdominal",
+    "FMA45875": "pectoralis-major-abdominal",
+    "FMA45888": "biceps-femoris-long-head",
+    "FMA45891": "biceps-femoris-short-head",
+    "FMA46284": "longus-colli-superior-oblique",
+    "FMA46286": "longus-colli-vertical",
+    "FMA46288": "longus-colli-inferior-oblique",
+    "FMA46309": "longus-capitis",
+    "FMA46310": "longus-capitis",
+    "FMA58776": "iliotibial-tract",
+    "FMA79979": "pectoralis-major-sternocostal",
+    "FMA79980": "pectoralis-major-sternocostal",
+    "ZA_INTERNAL_OBLIQUE_R": "internal-oblique",
+    "ZA_LINEA_ALBA": "linea-alba",
+    "ZA_SACROTUBEROUS_LIGAMENT_R": "sacrotuberous-ligament",
+    "ZA_THORACOLUMBAR_FASCIA_POSTERIOR_L": "thoracolumbar-fascia-posterior"
+  }
+}

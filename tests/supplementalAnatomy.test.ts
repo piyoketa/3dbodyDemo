@@ -88,7 +88,7 @@ describe('Z-Anatomyの実モデルと座標・材質', () => {
     const request = createConnectionViewRequest(memo('symptom-2.json'))
     const plan = resolveConnectionRenderPlan(request, catalog, manifest, new Set(loaded.keys()))
     layer.update({ plan, loaded, glb: null })
-    const target = layer.getDetailTargets().find((entry) => entry.elementId === 'ZA_MESH_THORACOLUMBAR_FASCIA_POSTERIOR_L')!
+    const target = layer.getSurfaceTargets().find((entry) => entry.elementId === 'ZA_MESH_THORACOLUMBAR_FASCIA_POSTERIOR_L')!
     expect(target).toBeDefined()
     const material = target.mesh.material as THREE.MeshStandardMaterial
     expect(material.side).toBe(THREE.DoubleSide)
