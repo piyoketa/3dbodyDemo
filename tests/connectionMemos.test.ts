@@ -30,14 +30,14 @@ describe('関係性メモの構造検証', () => {
     const upper = firstMemo('upper-crossed-syndrome.json')
 
     expect(symptom1.id).toBe('symptom-1-left-serratus-pain')
-    expect(symptom1.relatedConceptIds).toHaveLength(9)
+    expect(symptom1.relatedConceptIds).toHaveLength(11)
     expect(symptom1.painPoints).toHaveLength(1)
     expect(symptom1.painPoints[0].anchor).toBeNull()
     expect(symptom1.tightConceptIds).toEqual(['FMA22544', 'FMA22425'])
     expect(symptom1.weakConceptIds).toEqual(['FMA13337', 'FMA13382', 'FMA13384'])
     expect(resolveMemoRelationship(symptom1).kind).toBe('sequence')
 
-    expect(symptom2.relatedConceptIds).toHaveLength(11)
+    expect(symptom2.relatedConceptIds).toHaveLength(13)
     expect(symptom2.painPoints).toHaveLength(1)
     expect(symptom2.painPoints[0].anchor).toBeNull()
     expect(symptom2.tightConceptIds).toEqual(['FMA22552', 'FMA45888', 'FMA45891'])

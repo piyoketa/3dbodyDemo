@@ -200,8 +200,8 @@ export function createConnectionLayer(parent: THREE.Object3D): ConnectionLayer {
     const geometry = new THREE.BufferGeometry()
     geometry.setAttribute('position', new THREE.BufferAttribute(source.positions, 3))
     if (source.normals) geometry.setAttribute('normal', new THREE.BufferAttribute(source.normals, 3))
-    else geometry.computeVertexNormals()
     geometry.setIndex(new THREE.BufferAttribute(source.index, 1))
+    if (!source.normals) geometry.computeVertexNormals()
     geometry.computeBoundingSphere()
     const surface = createSurface(geometry, 0, uniforms)
     surface.mesh.name = 'connection-detail'
@@ -299,6 +299,15 @@ export function createConnectionLayer(parent: THREE.Object3D): ConnectionLayer {
       const entry = details.get(element.elementId)
       if (!entry) continue
       entry.surface.mesh.visible = true
+      // Connective tissue retains its pale anatomical appearance. Thin sheets
+      // must be visible from both sides; muscle state remains an outline only.
+      const connective = element.tissue && element.tissue !== 'muscle'
+      entry.surface.material.color.setHex(connective ? 0xd3c5ab : MUSCLE_COLOR)
+      const side = element.doubleSided ? THREE.DoubleSide : THREE.FrontSide
+      if (entry.surface.material.side !== side) {
+        entry.surface.material.side = side
+        entry.surface.material.needsUpdate = true
+      }
       applyState(entry.surface, element.state, isSelected(element.conceptIds, selected))
     }
     if (fallback) {

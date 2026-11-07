@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import LightweightPreview from './LightweightPreview.vue'
 import ConnectionAnnotations from './ConnectionAnnotations.vue'
 import ConnectionMemoList from './ConnectionMemoList.vue'
@@ -31,6 +31,7 @@ import {
   readMemoCache,
   suggestMemoFileName,
   writeMemoCache,
+  upgradeUneditedBundledMemos,
   type BundledMemoFailure,
   type MemoImportConflict,
   type MemoImportDecision,
@@ -43,6 +44,7 @@ import {
 import type { ConnectionViewStatus, SurfacePick } from '../lib/createLightweightPreview'
 import type { PositionedAnnotation } from '../lib/connectionAnnotations'
 import { createDefaultPreviewDisplayState } from '../lib/previewDisplayState'
+import { loadSupplementalCatalog, mergeSupplementalCatalog, type SupplementalCatalog } from '../lib/supplementalAnatomy'
 
 const props = defineProps<{
   catalog: AtlasCatalog
@@ -52,6 +54,24 @@ const props = defineProps<{
 const emit = defineEmits<{
   (event: 'notice', message: string): void
 }>()
+
+const supplemental = shallowRef<SupplementalCatalog | null>(null)
+const sourceReady = ref(false)
+const sourceError = ref('')
+const sourceController = new AbortController()
+const catalog = computed(() => supplemental.value ? mergeSupplementalCatalog(props.catalog, supplemental.value) : props.catalog)
+
+async function loadAdditionalAnatomy(): Promise<void> {
+  sourceReady.value = false
+  sourceError.value = ''
+  try {
+    supplemental.value = await loadSupplementalCatalog(sourceController.signal)
+  } catch (error) {
+    if (!sourceController.signal.aborted) sourceError.value = error instanceof Error ? error.message : '追加モデルを読み込めませんでした。'
+  } finally {
+    if (!sourceController.signal.aborted) sourceReady.value = true
+  }
+}
 
 const viewerRef = ref<InstanceType<typeof LightweightPreview> | null>(null)
 const editorRef = ref<InstanceType<typeof ConnectionMemoEditor> | null>(null)
@@ -104,7 +124,7 @@ const connectionRequest = computed(() =>
 )
 const detailPlan = computed(() =>
   displayMemo.value
-    ? resolveConnectionRenderPlan(connectionRequest.value!, props.catalog, props.manifest)
+    ? resolveConnectionRenderPlan(connectionRequest.value!, catalog.value, props.manifest)
     : null,
 )
 const warnings = computed(() => detailPlan.value?.warnings ?? [])
@@ -153,11 +173,24 @@ async function loadBundled(persistAfter: boolean): Promise<void> {
 
 onMounted(async () => {
   window.addEventListener('beforeunload', handleBeforeUnload)
+  await loadAdditionalAnatomy()
+  if (sourceController.signal.aborted) return
   const cache = readMemoCache(storage())
   if (cache.state === 'valid') {
     memos.value = cache.memos
     selectedMemoId.value = cache.selectedMemoId
     initialized.value = true
+    // Old unedited defaults need the new tissue IDs too. Full-content hashes
+    // protect personal changes, including edits in unknown extension fields.
+    const bundled = await fetchBundledMemos({ signal: sourceController.signal })
+    if (sourceController.signal.aborted) return
+    const beforeUpgrade = memos.value
+    const update = await upgradeUneditedBundledMemos(beforeUpgrade, bundled.memos)
+    if (!sourceController.signal.aborted && !editing.value && memos.value === beforeUpgrade && update.updatedIds.length > 0) {
+      memos.value = update.memos
+      persist()
+      emit('notice', '未編集の初期メモに、内腹斜筋・靭帯・筋膜のモデルを追加しました。')
+    }
     return
   }
   if (cache.state === 'corrupt') {
@@ -171,6 +204,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  sourceController.abort()
   bundledController?.abort()
   window.removeEventListener('beforeunload', handleBeforeUnload)
 })
@@ -427,7 +461,7 @@ function captureCamera(): void {
 }
 
 function focusConcept(conceptId: string): void {
-  const concept = props.catalog.concepts[conceptId]
+  const concept = catalog.value.concepts[conceptId]
   if (!concept) {
     emit('notice', `概念 ${conceptId} はカタログにありません。`)
     return
@@ -501,7 +535,7 @@ defineExpose({ hasUnsavedDraft, discardDraft })
           説明
         </button>
         <label class="memo-inline-toggle">
-          <input v-model="labelsVisible" type="checkbox" /> 筋名
+          <input v-model="labelsVisible" type="checkbox" /> 部位名
         </label>
         <button
           type="button"
@@ -534,6 +568,8 @@ defineExpose({ hasUnsavedDraft, discardDraft })
 
       <div class="memo-viewer-canvas">
         <LightweightPreview
+          v-if="sourceReady"
+          :key="supplemental?.source.commit ?? 'base'"
           ref="viewerRef"
           :manifest="manifest"
           :catalog="catalog"
@@ -545,6 +581,7 @@ defineExpose({ hasUnsavedDraft, discardDraft })
           @surface-pick="handleSurfacePick"
           @concept-select="handleConceptSelect"
         />
+        <p v-else class="viewer-overlay" role="status">追加の解剖モデルを準備しています…</p>
         <ConnectionAnnotations
           :items="annotations"
           @focus-concept="focusConcept"
@@ -552,6 +589,10 @@ defineExpose({ hasUnsavedDraft, discardDraft })
       </div>
 
       <div class="memo-status">
+        <span v-if="sourceError" class="note note--warning" role="alert">
+          {{ sourceError }}
+          <button type="button" class="chip-button" :disabled="!sourceReady" @click="loadAdditionalAnatomy">追加モデルを再試行</button>
+        </span>
         <span v-if="connectionStatus" class="note">
           高精細 {{ connectionStatus.loadedElementIds.length }} / {{ connectionStatus.loadedElementIds.length + connectionStatus.pendingElementIds.length }} ELEMENT
           <template v-if="connectionStatus.failed.length > 0">（失敗 {{ connectionStatus.failed.length }}）</template>
@@ -564,8 +605,15 @@ defineExpose({ hasUnsavedDraft, discardDraft })
         </span>
       </div>
 
+      <p v-if="supplemental" class="memo-source-credit note">
+        追加モデル：<a href="https://github.com/LluisV/Z-Anatomy" target="_blank" rel="noopener noreferrer">Z-Anatomy</a>
+        · Gauthier Kervyn ほか · BodyParts3D由来 ·
+        <a :href="supplemental.source.licenseUrl" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>
+        （抽出・位置合わせ済み）
+      </p>
+
       <div v-if="connectionStatus?.failed.length" class="memo-failures memo-failures--inline">
-        <p class="note note--warning">高精細モデルを読み込めなかったため、GLBで表示しています。</p>
+        <p class="note note--warning">一部の高精細モデルを読み込めませんでした。既存GLBがある部位は代替表示しています。追加モデルは再試行してください。</p>
         <ul>
           <li v-for="failure in connectionStatus.failed" :key="failure.elementId">
             <span>{{ failure.elementId }}</span>

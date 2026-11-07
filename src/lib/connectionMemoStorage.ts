@@ -12,9 +12,51 @@ import {
   type ConnectionMemo,
   type ConnectionMemoFile,
 } from './connectionMemos'
-import { CONNECTION_MEMO_FILES, resolveMemoAssetUrl } from '../data/connectionMemoDefaults'
+import { CONNECTION_MEMO_FILES, resolveMemoAssetUrl, PRE_Z_ANATOMY_MEMO_FINGERPRINTS } from '../data/connectionMemoDefaults'
 
 export const CONNECTION_MEMO_CACHE_KEY = 'atlas.connectionMemos.v1'
+
+/** Stable key ordering, preserving arrays and every unknown saved field. */
+function canonicalMemoValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonicalMemoValue)
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([key, v]) => [key, canonicalMemoValue(v)]))
+  }
+  return value
+}
+
+export async function memoContentFingerprint(memo: ConnectionMemo): Promise<string> {
+  const bytes = new TextEncoder().encode(JSON.stringify(canonicalMemoValue(memo)))
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes)
+  return Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, '0')).join('')
+}
+
+/** Upgrade only byte-equivalent known defaults; never infer "unedited" from IDs/dates alone. */
+export async function upgradeUneditedBundledMemos(
+  existing: readonly ConnectionMemo[],
+  incoming: readonly ConnectionMemo[],
+  knownFingerprints: Readonly<Record<string, string | readonly string[]>> = PRE_Z_ANATOMY_MEMO_FINGERPRINTS,
+): Promise<{ memos: ConnectionMemo[]; updatedIds: string[] }> {
+  const replacements = new Map(incoming.map((memo) => [memo.id, memo]))
+  const updatedIds: string[] = []
+  const memos: ConnectionMemo[] = []
+  for (const memo of existing) {
+    let next = memo
+    const candidate = replacements.get(memo.id)
+    if (knownFingerprints[memo.id] && candidate && globalThis.crypto?.subtle) {
+      try {
+        const known = knownFingerprints[memo.id]
+        const hashes = typeof known === 'string' ? [known] : known
+        if (hashes.includes(await memoContentFingerprint(memo))) {
+          next = candidate
+          updatedIds.push(memo.id)
+        }
+      } catch { /* No crypto support: retain the original and allow manual import. */ }
+    }
+    memos.push(cloneMemo(next))
+  }
+  return { memos, updatedIds }
+}
 
 export interface StorageLike {
   getItem: (key: string) => string | null

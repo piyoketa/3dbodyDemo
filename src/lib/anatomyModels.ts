@@ -30,6 +30,10 @@ export interface ElementRecord {
   bytes: number
   vertexCount: number
   triangleCount: number
+  /** Optional external geometry, kept separate from BodyParts3D FMA/FJ IDs. */
+  sourceId?: 'z-anatomy'
+  tissue?: 'muscle' | 'fascia' | 'ligament' | 'aponeurosis'
+  doubleSided?: boolean
 }
 
 export interface ConceptClassification {
@@ -51,6 +55,8 @@ export interface ConceptRecord {
   elementIds: string[]
   depth: MuscleDepth
   classification: ConceptClassification
+  sourceId?: 'z-anatomy'
+  tissue?: 'muscle' | 'fascia' | 'ligament' | 'aponeurosis'
 }
 
 export interface RegionRecord {

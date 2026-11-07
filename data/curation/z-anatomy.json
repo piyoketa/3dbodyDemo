@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "sourceId": "z-anatomy",
+  "alignmentReferences": [
+    { "name": "Hip bone.r", "elementId": "FJ3152" },
+    { "name": "Hip bone.l", "elementId": "FJ3288" },
+    { "name": "Sacrum", "elementId": "FJ3393" },
+    { "name": "Vertebra L1", "elementId": "FJ3157" },
+    { "name": "Vertebra L2", "elementId": "FJ3159" },
+    { "name": "Vertebra L3", "elementId": "FJ3162" },
+    { "name": "Vertebra L4", "elementId": "FJ3165" },
+    { "name": "Vertebra L5", "elementId": "FJ3168" },
+    { "name": "Twelfth rib.r", "elementId": "FJ3332" },
+    { "name": "Twelfth rib.l", "elementId": "FJ3227" }
+  ],
+  "parts": [
+    { "id": "ZA_INTERNAL_OBLIQUE_R", "objectName": "Internal abdominal oblique muscle.r", "file": "MuscularSystem100.fbx", "japaneseName": "右内腹斜筋", "englishName": "right internal abdominal oblique", "side": "right", "region": "abdomen", "depth": "deep", "tissue": "muscle", "filename": "internal-oblique-right.obj" },
+    { "id": "ZA_LINEA_ALBA", "objectName": "Linea alba", "file": "MuscularSystem100.fbx", "japaneseName": "白線（腹部腱膜）", "englishName": "linea alba", "side": "midline", "region": "abdomen", "depth": "superficial", "tissue": "aponeurosis", "filename": "linea-alba.obj" },
+    { "id": "ZA_SACROTUBEROUS_LIGAMENT_R", "objectName": "Sacrotuberous ligament.r", "file": "Joints100.fbx", "japaneseName": "右仙結節靭帯", "englishName": "right sacrotuberous ligament", "side": "right", "region": "pelvis", "depth": "deep", "tissue": "ligament", "filename": "sacrotuberous-ligament-right.obj" },
+    { "id": "ZA_THORACOLUMBAR_FASCIA_POSTERIOR_R", "objectName": "Posterior layer of thoracolumbar fascia.r", "file": "MuscularSystem100.fbx", "japaneseName": "右胸腰筋膜後葉", "englishName": "right posterior layer of thoracolumbar fascia", "side": "right", "region": "back", "depth": "superficial", "tissue": "fascia", "filename": "thoracolumbar-fascia-posterior-right.obj" },
+    { "id": "ZA_THORACOLUMBAR_FASCIA_POSTERIOR_L", "objectName": "Posterior layer of thoracolumbar fascia.l", "file": "MuscularSystem100.fbx", "japaneseName": "左胸腰筋膜後葉", "englishName": "left posterior layer of thoracolumbar fascia", "side": "left", "region": "back", "depth": "superficial", "tissue": "fascia", "filename": "thoracolumbar-fascia-posterior-left.obj" }
+  ]
+}

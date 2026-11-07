@@ -5,6 +5,12 @@ export const CONNECTION_MEMO_FILES = [
   'memos/upper-crossed-syndrome.json',
 ] as const
 
+/** Exact pre-Z-Anatomy bundled contents. Edited user memos never match. */
+export const PRE_Z_ANATOMY_MEMO_FINGERPRINTS: Record<string, string | readonly string[]> = {
+  'symptom-1-left-serratus-pain': 'e6005770bad5c2403c83eedbe0a32631dfbb61e98d88c8633a3f600cb49cafef',
+  'symptom-2-left-back-extension-pain': ['328d68c93878c23835cbdf78fd58c61ae9a77715529b94d53a8df0853609408f', 'b427667ec62bdaa69175c0e91ca2190a61607a11a5aa7d5ed8a59caa5224392a'],
+}
+
 export function resolveMemoAssetUrl(relativePath: string, baseUrl = import.meta.env.BASE_URL): string {
   return `${baseUrl}${relativePath}`
 }

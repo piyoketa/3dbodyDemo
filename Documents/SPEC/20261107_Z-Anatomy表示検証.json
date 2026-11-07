@@ -1,0 +1,94 @@
+{
+  "symptom1": {
+    "status": " 高精細 11 / 11 ELEMENT ",
+    "labels": [
+      "左大菱形筋",
+      "左小菱形筋",
+      "左前鋸筋",
+      "左外腹斜筋",
+      "白線（腹部腱膜）",
+      "右内腹斜筋",
+      "右頭板状筋",
+      "右大腿筋膜張筋",
+      "右腸脛靭帯",
+      "右前脛骨筋",
+      "右長腓骨筋"
+    ],
+    "resources": {
+      "geometries": 23,
+      "textures": 1,
+      "meshes": 79
+    }
+  },
+  "symptom2": {
+    "status": " 高精細 14 / 14 ELEMENT ",
+    "labels": [
+      "左胸腰筋膜後葉",
+      "左腰腸肋筋",
+      "左胸腸肋筋",
+      "左頚腸肋筋",
+      "左胸最長筋",
+      "左頭最長筋",
+      "左頚最長筋",
+      "左胸棘筋",
+      "右前脛骨筋",
+      "右長腓骨筋",
+      "右大腿二頭筋の長頭",
+      "右大腿二頭筋の短頭",
+      "右仙結節靭帯",
+      "右胸腰筋膜後葉"
+    ],
+    "resources": {
+      "geometries": 29,
+      "textures": 1,
+      "meshes": 100
+    },
+    "canvas": true,
+    "credits": " 追加モデル：Z-Anatomy · Gauthier Kervyn ほか · BodyParts3D由来 · CC BY-SA 4.0 （抽出・位置合わせ済み） "
+  },
+  "framesBefore": 6,
+  "framesAfter": 6,
+  "flowLayout": {
+    "display": "flex",
+    "width": 70
+  },
+  "responses": [
+    {
+      "url": "http://127.0.0.1:5177/models/z-anatomy/catalog.json",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5177/models/z-anatomy/sacrotuberous-ligament-right.obj",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5177/models/z-anatomy/thoracolumbar-fascia-posterior-right.obj",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5177/models/z-anatomy/sacrotuberous-ligament-right.obj",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5177/models/z-anatomy/thoracolumbar-fascia-posterior-right.obj",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5177/models/z-anatomy/thoracolumbar-fascia-posterior-left.obj",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5177/models/z-anatomy/thoracolumbar-fascia-posterior-left.obj",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5177/models/z-anatomy/linea-alba.obj",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:5177/models/z-anatomy/internal-oblique-right.obj",
+      "status": 200
+    }
+  ],
+  "errors": []
+}

@@ -5,7 +5,7 @@
  * 高精細 OBJ が揃うまでは GLB を関連 fallback として残す。
  * 未収録・未対応は描画対象から外すだけで、元の文章と ID は変更しない。
  */
-import type { AtlasCatalog, ConceptSide } from './anatomyModels'
+import type { AtlasCatalog, ConceptSide, ElementRecord } from './anatomyModels'
 import type { ConnectionMemo, MemoRelationshipKind, PainAnchor } from './connectionMemos'
 import { resolveMemoRelationship } from './connectionMemos'
 import type { PreviewManifest } from './lightweightParts'
@@ -79,6 +79,8 @@ export interface ConnectionPlanElement {
   url: string
   conceptIds: string[]
   state: ConceptState
+  tissue?: ElementRecord['tissue']
+  doubleSided?: boolean
 }
 
 export interface ConnectionPlanPainPoint {
@@ -200,7 +202,7 @@ export function resolveConnectionRenderPlan(
       warnings.push(`カタログで解決できない ELEMENT があります: ${conceptId}`)
     }
     const glbLabels = labelsByFma.get(conceptId) ?? []
-    if (glbLabels.length === 0) {
+    if (glbLabels.length === 0 && record.sourceId !== 'z-anatomy') {
       warnings.push(`軽量GLBに対応する部位がない概念です（OBJでのみ表示します）: ${conceptId}`)
     }
     const state = stateOf(conceptId, tight, weak)
@@ -228,6 +230,8 @@ export function resolveConnectionRenderPlan(
         url: element.url,
         conceptIds: [conceptId],
         state,
+        tissue: element.tissue,
+        doubleSided: element.doubleSided,
       })
       requiredElementIds.push(elementId)
     }

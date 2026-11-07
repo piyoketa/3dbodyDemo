@@ -227,7 +227,9 @@ const FOCUS_COLOR = 0x59b0ff
 const SKIN_COLOR = 0x9fb0c0
 /** 詳細OBJと低詳細GLBの bounds 差がこれを超えたら通知する（簡略化の想定誤差）。 */
 const BOUNDS_DIFF_NOTICE_MM = 5
-const LABEL_FOLD_THRESHOLD = 12
+// Keep the 14-part symptom-2 route readable with the connective-tissue names.
+// Larger concept patterns still collapse into expandable groups.
+const LABEL_FOLD_THRESHOLD = 18
 
 /** 配布物は x=右, y=上, z=後。既存 UI の「前 = +Z」に合わせて 180° 回す。 */
 const PREVIEW_ROOT_ROTATION_Y = Math.PI
@@ -684,7 +686,7 @@ export function createLightweightPreview(
           id: `group:${key}`,
           kind: 'label',
           state: members[0].state,
-          text: `${connectionStateLabel(members[0].state)} ${members.length}筋`,
+          text: `${connectionStateLabel(members[0].state)} ${members.length}部位`,
           anchor: { x, y },
           projected: { x, y, visible: source[0].projected.visible, behind: false },
           priority: 5,

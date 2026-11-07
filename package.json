@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "prepare:atlas": "node scripts/prepare-atlas.mjs",
     "fetch:preview": "node scripts/fetch-preview-models.mjs",
+    "fetch:z-anatomy": "node scripts/fetch-z-anatomy.mjs --skeleton",
     "test": "vitest run",
     "test:watch": "vitest"
   },

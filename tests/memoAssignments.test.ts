@@ -7,9 +7,12 @@ import { createConnectionViewRequest, resolveConnectionRenderPlan } from '../src
 import { parsePreviewManifest } from '../src/lib/lightweightParts'
 import { compareBounds, measureMeshBounds, parseObjMesh, transformSourceToScene } from '../src/lib/previewDetail'
 import { connectionConceptName } from '../src/data/connectionMemoDefaults'
+import { parseSupplementalCatalog, mergeSupplementalCatalog } from '../src/lib/supplementalAnatomy'
 
 const root = process.cwd()
-const catalog = JSON.parse(readFileSync(path.join(root, 'public/atlas/catalog.json'), 'utf8')) as AtlasCatalog
+const baseCatalog = JSON.parse(readFileSync(path.join(root, 'public/atlas/catalog.json'), 'utf8')) as AtlasCatalog
+const additional = parseSupplementalCatalog(JSON.parse(readFileSync(path.join(root, 'public/models/z-anatomy/catalog.json'), 'utf8')))
+const catalog = mergeSupplementalCatalog(baseCatalog, additional)
 const manifest = parsePreviewManifest(JSON.parse(readFileSync(path.join(root, 'public/models/preview-rsu/parts.json'), 'utf8')))
 const load = (name: string) => parseConnectionMemoJson(readFileSync(path.join(root, 'public/memos', name), 'utf8')).memos[0]
 
@@ -22,7 +25,8 @@ describe('資料とユーザー確認に基づくメモの筋肉割当', () => {
     expect(stage('serratus-anterior').conceptIds).toEqual(['FMA13399'])
     expect(stage('external-oblique').conceptIds).toEqual(['FMA13337'])
     expect(stage('internal-oblique').label).toContain('右内腹斜筋')
-    expect(stage('internal-oblique').conceptIds).toEqual([])
+    expect(stage('internal-oblique').conceptIds).toEqual(['ZA_INTERNAL_OBLIQUE_R'])
+    expect(stage('linea-alba').conceptIds).toEqual(['ZA_LINEA_ALBA'])
     for (const id of ['tensor-fasciae-latae', 'iliotibial-tract', 'tibialis-anterior', 'fibularis-longus']) {
       expect(stage(id).conceptIds.length).toBeGreaterThan(0)
       for (const fma of stage(id).conceptIds) expect(catalog.concepts[fma].side).toBe('right')
@@ -36,7 +40,7 @@ describe('資料とユーザー確認に基づくメモの筋肉割当', () => {
     expect(biceps.conceptIds).toEqual(['FMA45888', 'FMA45891'])
     expect(biceps.conceptIds.map((id) => catalog.concepts[id].elementIds)).toEqual([['FJ1395'], ['FJ1444']])
     expect(memo.tightConceptIds).toEqual(expect.arrayContaining(biceps.conceptIds))
-    for (const stage of memo.flow.filter((entry) => entry.id !== 'erector-spinae')) {
+    for (const stage of memo.flow.filter((entry) => ['tibialis-anterior', 'fibularis-longus', 'biceps-femoris'].includes(entry.id))) {
       for (const id of stage.conceptIds) expect(catalog.concepts[id].side).toBe('right')
     }
     const erectors = memo.flow.find((stage) => stage.id === 'erector-spinae')!
@@ -61,7 +65,7 @@ describe('資料とユーザー確認に基づくメモの筋肉割当', () => {
     }
   })
 
-  it('全割当がカタログとモデル・GLBへ解決され、未割当は形状未収録の内腹斜筋だけになる', () => {
+  it('全割当が標準・追加カタログと実モデルへ解決され、空の段階が残らない', () => {
     for (const name of ['symptom-1.json', 'symptom-2.json', 'upper-crossed-syndrome.json']) {
       const memo = load(name)
       const plan = resolveConnectionRenderPlan(createConnectionViewRequest(memo), catalog, manifest)
@@ -74,7 +78,7 @@ describe('資料とユーザー確認に基づくメモの筋肉割当', () => {
         }
       }
       const empty = [...memo.flow, ...(memo.relationship?.groups ?? [])].filter((entry) => entry.conceptIds.length === 0)
-      expect(empty.map((entry) => entry.id)).toEqual(name === 'symptom-1.json' ? ['internal-oblique'] : [])
+      expect(empty).toEqual([])
       expect(JSON.stringify(memo)).not.toContain('???')
     }
   })

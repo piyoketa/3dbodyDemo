@@ -923,10 +923,16 @@ button:disabled {
   gap: 10px;
 }
 
-.memo-flow li {
+.memo-flow > li {
   display: grid;
   grid-template-columns: 24px minmax(0, 1fr);
   gap: 8px;
+}
+
+.memo-source-credit {
+  margin: 0;
+  padding: 4px 10px 8px;
+  font-size: 11px;
 }
 
 .memo-flow-index {

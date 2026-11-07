@@ -1,0 +1,448 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "id": "z-anatomy",
+    "title": "Z-Anatomy supplemental muscles and connective tissues",
+    "repository": "https://github.com/LluisV/Z-Anatomy",
+    "commit": "6c7f9016bd5899ac8edafd31b9900c151df42ed6",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "credit": "Z-Anatomy, Gauthier Kervyn and contributors, CC BY-SA 4.0; derived from BodyParts3D, The Database Center for Life Science.",
+    "upstreamLicenseUrl": "https://raw.githubusercontent.com/LluisV/Z-Anatomy/6c7f9016bd5899ac8edafd31b9900c151df42ed6/Resources/Models/License.txt",
+    "upstreamFiles": [
+      {
+        "name": "MuscularSystem100.fbx",
+        "bytes": 37343180,
+        "gitBlob": "2477e1b6caf97d7174762b5eec6cf1c80db64eed",
+        "url": "https://raw.githubusercontent.com/LluisV/Z-Anatomy/6c7f9016bd5899ac8edafd31b9900c151df42ed6/Resources/Models/FBX/MuscularSystem100.fbx",
+        "sha256": "4c19df534d5d84aabbce08604306aa0485b43e8a2483c72a95b569e1dfea2279"
+      },
+      {
+        "name": "Joints100.fbx",
+        "bytes": 9804796,
+        "gitBlob": "9db06d20217f4f42999dcfdf31b1f6af78dc7794",
+        "url": "https://raw.githubusercontent.com/LluisV/Z-Anatomy/6c7f9016bd5899ac8edafd31b9900c151df42ed6/Resources/Models/FBX/Joints100.fbx",
+        "sha256": "f4ba7a910cdaef99e31530f368628780d9f06b5d77853f8b721f47f67137e823"
+      },
+      {
+        "name": "SkeletalSystem100.fbx",
+        "bytes": 41339660,
+        "gitBlob": "7c62e45211bf3992bb7239170343e06e2b073865",
+        "url": "https://raw.githubusercontent.com/LluisV/Z-Anatomy/6c7f9016bd5899ac8edafd31b9900c151df42ed6/Resources/Models/FBX/SkeletalSystem100.fbx",
+        "sha256": "294a649765cd060a62a4095da52b9c8ef2d97769aa447e196448aa5f7d596dea"
+      }
+    ],
+    "retrievedAt": "2026-11-06T16:14:22.369Z",
+    "generatedAt": "2026-11-06T16:19:11.243734+00:00",
+    "modifications": "Named parts extracted, one bone-calibrated similarity transform applied, triangulated, winding corrected, exported as OBJ in BodyParts3D source coordinates. No generated anatomy.",
+    "alignment": {
+      "method": "one rotation + uniform scale + translation; 85% trimmed bone-constrained ICP",
+      "inputFrame": "Blender FBX world, metres",
+      "outputFrame": "BodyParts3D OBJ source: left, posterior, superior; millimetres",
+      "scaleFromMillimetres": 0.9615776486630877,
+      "rowVectorRotation": [
+        [
+          0.9999979203956357,
+          -0.0011084279003796692,
+          0.0017118971912523722
+        ],
+        [
+          0.00103451295624268,
+          0.9990920732303084,
+          0.04259059745187082
+        ],
+        [
+          -0.0017575515204749812,
+          -0.042588737900454254,
+          0.9990911421970967
+        ]
+      ],
+      "translationMm": [
+        1.1871518696644325,
+        -48.85794694253171,
+        -16.41765303790953
+      ],
+      "references": [
+        {
+          "name": "Hip bone.r",
+          "elementId": "FJ3152",
+          "medianSurfaceDistanceMm": 4.3066418170928955,
+          "p95SurfaceDistanceMm": 11.341533184051512
+        },
+        {
+          "name": "Hip bone.l",
+          "elementId": "FJ3288",
+          "medianSurfaceDistanceMm": 4.528704404830933,
+          "p95SurfaceDistanceMm": 12.280486917495724
+        },
+        {
+          "name": "Sacrum",
+          "elementId": "FJ3393",
+          "medianSurfaceDistanceMm": 1.8888330459594727,
+          "p95SurfaceDistanceMm": 4.872248935699457
+        },
+        {
+          "name": "Vertebra L1",
+          "elementId": "FJ3157",
+          "medianSurfaceDistanceMm": 2.6141490936279297,
+          "p95SurfaceDistanceMm": 4.346465063095091
+        },
+        {
+          "name": "Vertebra L2",
+          "elementId": "FJ3159",
+          "medianSurfaceDistanceMm": 3.1238832473754883,
+          "p95SurfaceDistanceMm": 5.0937690973281855
+        },
+        {
+          "name": "Vertebra L3",
+          "elementId": "FJ3162",
+          "medianSurfaceDistanceMm": 2.1959577798843384,
+          "p95SurfaceDistanceMm": 4.139138293266296
+        },
+        {
+          "name": "Vertebra L4",
+          "elementId": "FJ3165",
+          "medianSurfaceDistanceMm": 2.326667904853821,
+          "p95SurfaceDistanceMm": 4.780685472488403
+        },
+        {
+          "name": "Vertebra L5",
+          "elementId": "FJ3168",
+          "medianSurfaceDistanceMm": 1.7991511225700378,
+          "p95SurfaceDistanceMm": 2.9674780368804927
+        },
+        {
+          "name": "Twelfth rib.r",
+          "elementId": "FJ3332",
+          "medianSurfaceDistanceMm": 2.9442540407180786,
+          "p95SurfaceDistanceMm": 11.172155523300162
+        },
+        {
+          "name": "Twelfth rib.l",
+          "elementId": "FJ3227",
+          "medianSurfaceDistanceMm": 2.9150257110595703,
+          "p95SurfaceDistanceMm": 10.873075723648064
+        }
+      ]
+    },
+    "parts": [
+      {
+        "conceptId": "ZA_INTERNAL_OBLIQUE_R",
+        "elementId": "ZA_MESH_INTERNAL_OBLIQUE_R",
+        "upstreamObject": "Internal abdominal oblique muscle.r",
+        "upstreamFile": "MuscularSystem100.fbx",
+        "filename": "internal-oblique-right.obj",
+        "sha256": "3810965f097a24459dac721ef5b6e1dc30f14fd302a9f9734bade885f8124467",
+        "bytes": 1035222,
+        "windingReversed": false
+      },
+      {
+        "conceptId": "ZA_LINEA_ALBA",
+        "elementId": "ZA_MESH_LINEA_ALBA",
+        "upstreamObject": "Linea alba",
+        "upstreamFile": "MuscularSystem100.fbx",
+        "filename": "linea-alba.obj",
+        "sha256": "ad63f5bdc40d8728b35d67801d5bc615c4f4cb5b8b6d026fb260d547fbca59b0",
+        "bytes": 10144,
+        "windingReversed": false
+      },
+      {
+        "conceptId": "ZA_SACROTUBEROUS_LIGAMENT_R",
+        "elementId": "ZA_MESH_SACROTUBEROUS_LIGAMENT_R",
+        "upstreamObject": "Sacrotuberous ligament.r",
+        "upstreamFile": "Joints100.fbx",
+        "filename": "sacrotuberous-ligament-right.obj",
+        "sha256": "3424db5fc2d9380d2378c25665cd8a30e1ac8b9b216b3eb93c3e25001d6673dc",
+        "bytes": 20096,
+        "windingReversed": false
+      },
+      {
+        "conceptId": "ZA_THORACOLUMBAR_FASCIA_POSTERIOR_R",
+        "elementId": "ZA_MESH_THORACOLUMBAR_FASCIA_POSTERIOR_R",
+        "upstreamObject": "Posterior layer of thoracolumbar fascia.r",
+        "upstreamFile": "MuscularSystem100.fbx",
+        "filename": "thoracolumbar-fascia-posterior-right.obj",
+        "sha256": "61190644a5a5b737d0ac62311f3315f3c8b5d53068162fca9f147f644f1f5f8c",
+        "bytes": 10425,
+        "windingReversed": false
+      },
+      {
+        "conceptId": "ZA_THORACOLUMBAR_FASCIA_POSTERIOR_L",
+        "elementId": "ZA_MESH_THORACOLUMBAR_FASCIA_POSTERIOR_L",
+        "upstreamObject": "Posterior layer of thoracolumbar fascia.l",
+        "upstreamFile": "MuscularSystem100.fbx",
+        "filename": "thoracolumbar-fascia-posterior-left.obj",
+        "sha256": "23c0916a153a553dfb64ab6104ae7b9702a305fc0160c0f4de302374e0a113cb",
+        "bytes": 10245,
+        "windingReversed": true
+      }
+    ],
+    "limitations": "Independent erector spinae aponeurosis not found. Posterior thoracolumbar fascia retains its name. Approximate alignment, not a patient-specific reconstruction."
+  },
+  "concepts": {
+    "ZA_INTERNAL_OBLIQUE_R": {
+      "id": "ZA_INTERNAL_OBLIQUE_R",
+      "englishName": "right internal abdominal oblique",
+      "japaneseName": "右内腹斜筋",
+      "aliases": [
+        "Internal abdominal oblique muscle.r"
+      ],
+      "side": "right",
+      "regions": [
+        "abdomen"
+      ],
+      "systemIds": [
+        "muscle"
+      ],
+      "elementIds": [
+        "ZA_MESH_INTERNAL_OBLIQUE_R"
+      ],
+      "depth": "deep",
+      "sourceId": "z-anatomy",
+      "tissue": "muscle",
+      "classification": {
+        "system": "Musculofascial display; fascia/ligaments are not muscle tissue",
+        "region": "data/curation/z-anatomy.json",
+        "depth": "data/curation/z-anatomy.json",
+        "name": "Original Z-Anatomy object with explicit Japanese translation"
+      }
+    },
+    "ZA_LINEA_ALBA": {
+      "id": "ZA_LINEA_ALBA",
+      "englishName": "linea alba",
+      "japaneseName": "白線（腹部腱膜）",
+      "aliases": [
+        "Linea alba"
+      ],
+      "side": "midline",
+      "regions": [
+        "abdomen"
+      ],
+      "systemIds": [
+        "muscle"
+      ],
+      "elementIds": [
+        "ZA_MESH_LINEA_ALBA"
+      ],
+      "depth": "superficial",
+      "sourceId": "z-anatomy",
+      "tissue": "aponeurosis",
+      "classification": {
+        "system": "Musculofascial display; fascia/ligaments are not muscle tissue",
+        "region": "data/curation/z-anatomy.json",
+        "depth": "data/curation/z-anatomy.json",
+        "name": "Original Z-Anatomy object with explicit Japanese translation"
+      }
+    },
+    "ZA_SACROTUBEROUS_LIGAMENT_R": {
+      "id": "ZA_SACROTUBEROUS_LIGAMENT_R",
+      "englishName": "right sacrotuberous ligament",
+      "japaneseName": "右仙結節靭帯",
+      "aliases": [
+        "Sacrotuberous ligament.r"
+      ],
+      "side": "right",
+      "regions": [
+        "pelvis"
+      ],
+      "systemIds": [
+        "muscle"
+      ],
+      "elementIds": [
+        "ZA_MESH_SACROTUBEROUS_LIGAMENT_R"
+      ],
+      "depth": "deep",
+      "sourceId": "z-anatomy",
+      "tissue": "ligament",
+      "classification": {
+        "system": "Musculofascial display; fascia/ligaments are not muscle tissue",
+        "region": "data/curation/z-anatomy.json",
+        "depth": "data/curation/z-anatomy.json",
+        "name": "Original Z-Anatomy object with explicit Japanese translation"
+      }
+    },
+    "ZA_THORACOLUMBAR_FASCIA_POSTERIOR_R": {
+      "id": "ZA_THORACOLUMBAR_FASCIA_POSTERIOR_R",
+      "englishName": "right posterior layer of thoracolumbar fascia",
+      "japaneseName": "右胸腰筋膜後葉",
+      "aliases": [
+        "Posterior layer of thoracolumbar fascia.r"
+      ],
+      "side": "right",
+      "regions": [
+        "back"
+      ],
+      "systemIds": [
+        "muscle"
+      ],
+      "elementIds": [
+        "ZA_MESH_THORACOLUMBAR_FASCIA_POSTERIOR_R"
+      ],
+      "depth": "superficial",
+      "sourceId": "z-anatomy",
+      "tissue": "fascia",
+      "classification": {
+        "system": "Musculofascial display; fascia/ligaments are not muscle tissue",
+        "region": "data/curation/z-anatomy.json",
+        "depth": "data/curation/z-anatomy.json",
+        "name": "Original Z-Anatomy object with explicit Japanese translation"
+      }
+    },
+    "ZA_THORACOLUMBAR_FASCIA_POSTERIOR_L": {
+      "id": "ZA_THORACOLUMBAR_FASCIA_POSTERIOR_L",
+      "englishName": "left posterior layer of thoracolumbar fascia",
+      "japaneseName": "左胸腰筋膜後葉",
+      "aliases": [
+        "Posterior layer of thoracolumbar fascia.l"
+      ],
+      "side": "left",
+      "regions": [
+        "back"
+      ],
+      "systemIds": [
+        "muscle"
+      ],
+      "elementIds": [
+        "ZA_MESH_THORACOLUMBAR_FASCIA_POSTERIOR_L"
+      ],
+      "depth": "superficial",
+      "sourceId": "z-anatomy",
+      "tissue": "fascia",
+      "classification": {
+        "system": "Musculofascial display; fascia/ligaments are not muscle tissue",
+        "region": "data/curation/z-anatomy.json",
+        "depth": "data/curation/z-anatomy.json",
+        "name": "Original Z-Anatomy object with explicit Japanese translation"
+      }
+    }
+  },
+  "elements": {
+    "ZA_MESH_INTERNAL_OBLIQUE_R": {
+      "id": "ZA_MESH_INTERNAL_OBLIQUE_R",
+      "url": "models/z-anatomy/internal-oblique-right.obj",
+      "sourceFile": "MuscularSystem100.fbx:Internal abdominal oblique muscle.r",
+      "conceptIds": [
+        "ZA_INTERNAL_OBLIQUE_R"
+      ],
+      "systemIds": [
+        "muscle"
+      ],
+      "bytes": 1035222,
+      "vertexCount": 14411,
+      "triangleCount": 28869,
+      "sourceId": "z-anatomy",
+      "tissue": "muscle",
+      "doubleSided": false
+    },
+    "ZA_MESH_LINEA_ALBA": {
+      "id": "ZA_MESH_LINEA_ALBA",
+      "url": "models/z-anatomy/linea-alba.obj",
+      "sourceFile": "MuscularSystem100.fbx:Linea alba",
+      "conceptIds": [
+        "ZA_LINEA_ALBA"
+      ],
+      "systemIds": [
+        "muscle"
+      ],
+      "bytes": 10144,
+      "vertexCount": 171,
+      "triangleCount": 338,
+      "sourceId": "z-anatomy",
+      "tissue": "aponeurosis",
+      "doubleSided": true
+    },
+    "ZA_MESH_SACROTUBEROUS_LIGAMENT_R": {
+      "id": "ZA_MESH_SACROTUBEROUS_LIGAMENT_R",
+      "url": "models/z-anatomy/sacrotuberous-ligament-right.obj",
+      "sourceFile": "Joints100.fbx:Sacrotuberous ligament.r",
+      "conceptIds": [
+        "ZA_SACROTUBEROUS_LIGAMENT_R"
+      ],
+      "systemIds": [
+        "muscle"
+      ],
+      "bytes": 20096,
+      "vertexCount": 330,
+      "triangleCount": 656,
+      "sourceId": "z-anatomy",
+      "tissue": "ligament",
+      "doubleSided": true
+    },
+    "ZA_MESH_THORACOLUMBAR_FASCIA_POSTERIOR_R": {
+      "id": "ZA_MESH_THORACOLUMBAR_FASCIA_POSTERIOR_R",
+      "url": "models/z-anatomy/thoracolumbar-fascia-posterior-right.obj",
+      "sourceFile": "MuscularSystem100.fbx:Posterior layer of thoracolumbar fascia.r",
+      "conceptIds": [
+        "ZA_THORACOLUMBAR_FASCIA_POSTERIOR_R"
+      ],
+      "systemIds": [
+        "muscle"
+      ],
+      "bytes": 10425,
+      "vertexCount": 184,
+      "triangleCount": 313,
+      "sourceId": "z-anatomy",
+      "tissue": "fascia",
+      "doubleSided": true
+    },
+    "ZA_MESH_THORACOLUMBAR_FASCIA_POSTERIOR_L": {
+      "id": "ZA_MESH_THORACOLUMBAR_FASCIA_POSTERIOR_L",
+      "url": "models/z-anatomy/thoracolumbar-fascia-posterior-left.obj",
+      "sourceFile": "MuscularSystem100.fbx:Posterior layer of thoracolumbar fascia.l",
+      "conceptIds": [
+        "ZA_THORACOLUMBAR_FASCIA_POSTERIOR_L"
+      ],
+      "systemIds": [
+        "muscle"
+      ],
+      "bytes": 10245,
+      "vertexCount": 184,
+      "triangleCount": 313,
+      "sourceId": "z-anatomy",
+      "tissue": "fascia",
+      "doubleSided": true
+    }
+  },
+  "bounds": {
+    "ZA_MESH_INTERNAL_OBLIQUE_R": [
+      -123.02619119253453,
+      -213.99123948373244,
+      797.8406796099694,
+      -3.155357454506604,
+      -41.356938972710765,
+      1171.9348268197487
+    ],
+    "ZA_MESH_LINEA_ALBA": [
+      -8.372593965927205,
+      -208.38023927191517,
+      789.8941009892972,
+      8.976927767203353,
+      -121.13023631861925,
+      1167.59853376382
+    ],
+    "ZA_MESH_SACROTUBEROUS_LIGAMENT_R": [
+      -57.76176745458569,
+      -32.69218217204924,
+      764.7458782152798,
+      -8.63999159708077,
+      -15.209493534190258,
+      850.2810418536008
+    ],
+    "ZA_MESH_THORACOLUMBAR_FASCIA_POSTERIOR_R": [
+      -69.50235286760062,
+      -45.3801174168393,
+      877.7846967181691,
+      -0.2998508617318245,
+      -0.687943326522543,
+      1104.6367303267439
+    ],
+    "ZA_MESH_THORACOLUMBAR_FASCIA_POSTERIOR_L": [
+      -0.29984177397921075,
+      -45.52712592698189,
+      877.7846973439657,
+      68.58411047312069,
+      -0.6989372223822983,
+      1104.6386678249319
+    ]
+  }
+}

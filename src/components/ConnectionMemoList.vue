@@ -110,7 +110,7 @@ function dateLabel(memo: ConnectionMemo): string {
           <span class="memo-item-title">{{ memo.title }}</span>
           <span class="memo-item-meta">
             <span class="badge">{{ kindLabel(memo) }}</span>
-            <span>{{ relatedCount(memo) }} 筋</span>
+            <span>{{ relatedCount(memo) }} 部位</span>
             <span>{{ memo.painPoints.length }} 痛み</span>
             <span>{{ dateLabel(memo) }}</span>
           </span>
