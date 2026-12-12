@@ -14,6 +14,7 @@ import type { PreviewSelection, PreviewStatus } from '../lib/createLightweightPr
 import { findDetailTargetPart, isDetailTargetPart, PREVIEW_DETAIL_TARGET } from '../lib/previewDetail'
 import type { PreviewDisplayState } from '../lib/previewDisplayState'
 import { VIEW_DIRECTION_LABELS, type ViewDirection } from '../lib/anatomicalDirections'
+import { IS_LOW_RES_ONLY } from '../lib/runtimeMode'
 
 const props = defineProps<{
   manifest: PreviewManifest
@@ -425,7 +426,7 @@ function sideLabel(side: PreviewPart['side']): string {
       </p>
     </section>
 
-    <section v-if="detailTargetPart" class="panel-block">
+    <section v-if="detailTargetPart && !IS_LOW_RES_ONLY" class="panel-block">
       <h2>左小胸筋の詳細モデル</h2>
       <label class="check-row">
         <input

@@ -27,11 +27,13 @@ export interface ConnectionViewRequest {
   relationshipKind: MemoRelationshipKind
   camera: { position: [number, number, number]; target: [number, number, number] }
   showLabels: boolean
+  /** true のときだけ高精細 OBJ を読み込む。未指定・false は軽量 GLB のみで描画する。 */
+  highRes?: boolean
 }
 
 export function createConnectionViewRequest(
   memo: ConnectionMemo,
-  options?: { showLabels?: boolean },
+  options?: { showLabels?: boolean; highRes?: boolean },
 ): ConnectionViewRequest {
   return {
     memoId: memo.id,
@@ -57,6 +59,7 @@ export function createConnectionViewRequest(
       target: [...memo.camera.target],
     },
     showLabels: options?.showLabels ?? true,
+    highRes: options?.highRes ?? true,
   }
 }
 
@@ -168,6 +171,7 @@ export function resolveConnectionRenderPlan(
     labelsByFma.set(part.fma, labels)
   }
 
+  const useHighRes = request.highRes !== false
   const tight = new Set(request.tightConceptIds)
   const weak = new Set(request.weakConceptIds)
   const concepts: ConnectionPlanConcept[] = []
@@ -202,8 +206,12 @@ export function resolveConnectionRenderPlan(
       warnings.push(`カタログで解決できない ELEMENT があります: ${conceptId}`)
     }
     const glbLabels = labelsByFma.get(conceptId) ?? []
-    if (glbLabels.length === 0 && record.sourceId !== 'z-anatomy') {
-      warnings.push(`軽量GLBに対応する部位がない概念です（OBJでのみ表示します）: ${conceptId}`)
+    if (glbLabels.length === 0 && (useHighRes ? record.sourceId !== 'z-anatomy' : true)) {
+      warnings.push(
+        useHighRes
+          ? `軽量GLBに対応する部位がない概念です（OBJでのみ表示します）: ${conceptId}`
+          : `軽量GLBに未収録の部位のため省略されます: ${conceptId}`,
+      )
     }
     const state = stateOf(conceptId, tight, weak)
     concepts.push({
@@ -215,25 +223,27 @@ export function resolveConnectionRenderPlan(
       elementIds,
       glbLabels,
       sourceBounds: unionBounds(elementIds, catalog),
-      resolved: elementIds.length > 0,
+      resolved: useHighRes ? elementIds.length > 0 : glbLabels.length > 0 || elementIds.length > 0,
     })
-    for (const elementId of elementIds) {
-      const existing = elementMap.get(elementId)
-      if (existing) {
-        existing.state = mergeState(existing.state, state)
-        if (!existing.conceptIds.includes(conceptId)) existing.conceptIds.push(conceptId)
-        continue
+    if (useHighRes) {
+      for (const elementId of elementIds) {
+        const existing = elementMap.get(elementId)
+        if (existing) {
+          existing.state = mergeState(existing.state, state)
+          if (!existing.conceptIds.includes(conceptId)) existing.conceptIds.push(conceptId)
+          continue
+        }
+        const element = catalog.elements[elementId]
+        elementMap.set(elementId, {
+          elementId,
+          url: element.url,
+          conceptIds: [conceptId],
+          state,
+          tissue: element.tissue,
+          doubleSided: element.doubleSided,
+        })
+        requiredElementIds.push(elementId)
       }
-      const element = catalog.elements[elementId]
-      elementMap.set(elementId, {
-        elementId,
-        url: element.url,
-        conceptIds: [conceptId],
-        state,
-        tissue: element.tissue,
-        doubleSided: element.doubleSided,
-      })
-      requiredElementIds.push(elementId)
     }
   }
 
@@ -301,6 +311,7 @@ export function connectionPlanSignature(plan: ConnectionRenderPlan | null): stri
     .join(',')
   return [
     plan.request.memoId ?? '',
+    plan.request.highRes ? 'hi' : 'lo',
     plan.request.camera.position.join('/'),
     plan.request.camera.target.join('/'),
     states,

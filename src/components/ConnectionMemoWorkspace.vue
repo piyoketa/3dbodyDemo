@@ -51,6 +51,7 @@ import {
 } from '../lib/connectionAppearance'
 import { resolveSelectedStructures } from '../lib/connectionStructureDetails'
 import { loadSupplementalCatalog, mergeSupplementalCatalog, type SupplementalCatalog } from '../lib/supplementalAnatomy'
+import { IS_LOW_RES_ONLY } from '../lib/runtimeMode'
 
 const props = defineProps<{
   catalog: AtlasCatalog
@@ -62,7 +63,7 @@ const emit = defineEmits<{
 }>()
 
 const supplemental = shallowRef<SupplementalCatalog | null>(null)
-const sourceReady = ref(false)
+const sourceReady = ref(IS_LOW_RES_ONLY)
 const sourceError = ref('')
 const sourceController = new AbortController()
 const catalog = computed(() => supplemental.value ? mergeSupplementalCatalog(props.catalog, supplemental.value) : props.catalog)
@@ -91,8 +92,13 @@ const cacheError = ref('')
 const storageWarning = ref('')
 const autoSaveBlocked = ref(false)
 const initialized = ref(false)
-const leftOpen = ref(true)
-const rightOpen = ref(true)
+function isCompactViewport(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia('(max-width: 900px)').matches
+}
+
+const leftOpen = ref(!isCompactViewport())
+const rightOpen = ref(!isCompactViewport())
+const highRes = ref(false)
 const labelsVisible = ref(true)
 const annotations = ref<PositionedAnnotation[]>([])
 const connectionStatus = ref<ConnectionViewStatus | null>(null)
@@ -127,7 +133,10 @@ const displayMemo = computed(() => {
 })
 const connectionRequest = computed(() =>
   displayMemo.value
-    ? createConnectionViewRequest(displayMemo.value, { showLabels: labelsVisible.value })
+    ? createConnectionViewRequest(displayMemo.value, {
+        showLabels: labelsVisible.value,
+        highRes: !IS_LOW_RES_ONLY && highRes.value,
+      })
     : null,
 )
 const detailPlan = computed(() =>
@@ -184,7 +193,9 @@ async function loadBundled(persistAfter: boolean): Promise<void> {
 
 onMounted(async () => {
   window.addEventListener('beforeunload', handleBeforeUnload)
-  await loadAdditionalAnatomy()
+  if (!IS_LOW_RES_ONLY) {
+    await loadAdditionalAnatomy()
+  }
   if (sourceController.signal.aborted) return
   const cache = readMemoCache(storage())
   if (cache.state === 'valid') {
@@ -235,7 +246,18 @@ function selectMemo(id: string): void {
   finishEditing()
   selectedMemoId.value = id
   selectedConceptIds.value = []
+  if (isCompactViewport()) leftOpen.value = false
   persist()
+}
+
+function toggleLeftPane(): void {
+  leftOpen.value = !leftOpen.value
+  if (leftOpen.value && isCompactViewport()) rightOpen.value = false
+}
+
+function toggleRightPane(): void {
+  rightOpen.value = !rightOpen.value
+  if (rightOpen.value && isCompactViewport()) leftOpen.value = false
 }
 
 function finishEditing(): void {
@@ -522,6 +544,10 @@ defineExpose({ hasUnsavedDraft, discardDraft })
     }"
   >
     <aside v-if="leftOpen" class="memo-pane memo-pane--left">
+      <div class="memo-pane-mobile-bar">
+        <span>メモ一覧・選択部位</span>
+        <button type="button" class="chip-button" @click="leftOpen = false">✕ 閉じる</button>
+      </div>
       <div class="memo-pane-scroll">
         <ConnectionMemoList
           :memos="memos"
@@ -551,7 +577,7 @@ defineExpose({ hasUnsavedDraft, discardDraft })
           type="button"
           class="chip-button"
           :aria-pressed="leftOpen"
-          @click="leftOpen = !leftOpen"
+          @click="toggleLeftPane"
         >
           メモ一覧
         </button>
@@ -559,10 +585,13 @@ defineExpose({ hasUnsavedDraft, discardDraft })
           type="button"
           class="chip-button"
           :aria-pressed="rightOpen"
-          @click="rightOpen = !rightOpen"
+          @click="toggleRightPane"
         >
           説明
         </button>
+        <label v-if="!IS_LOW_RES_ONLY" class="memo-inline-toggle">
+          <input v-model="highRes" type="checkbox" /> 高精細モデル
+        </label>
         <label class="memo-inline-toggle">
           <input v-model="labelsVisible" type="checkbox" /> 部位名
         </label>
@@ -622,14 +651,25 @@ defineExpose({ hasUnsavedDraft, discardDraft })
           :items="annotations"
           @focus-concept="focusConcept"
         />
+        <div
+          v-if="selectedStructures.length > 0 && !leftOpen"
+          class="memo-selection-bar"
+          role="region"
+          aria-label="選択中の部位"
+        >
+          <span class="memo-selection-bar-text">
+            {{ selectedStructures.map((item) => item.name).join(' / ') }}
+          </span>
+          <button type="button" class="chip-button" @click="clearConceptSelection">✕</button>
+        </div>
       </div>
 
       <div class="memo-status">
-        <span v-if="sourceError" class="note note--warning" role="alert">
+        <span v-if="sourceError && !IS_LOW_RES_ONLY" class="note note--warning" role="alert">
           {{ sourceError }}
           <button type="button" class="chip-button" :disabled="!sourceReady" @click="loadAdditionalAnatomy">追加モデルを再試行</button>
         </span>
-        <span v-if="connectionStatus" class="note">
+        <span v-if="!IS_LOW_RES_ONLY && highRes && connectionStatus" class="note">
           高精細 {{ connectionStatus.loadedElementIds.length }} / {{ connectionStatus.loadedElementIds.length + connectionStatus.pendingElementIds.length }} ELEMENT
           <template v-if="connectionStatus.failed.length > 0">（失敗 {{ connectionStatus.failed.length }}）</template>
         </span>
@@ -675,6 +715,10 @@ defineExpose({ hasUnsavedDraft, discardDraft })
     </section>
 
     <aside v-if="rightOpen" class="memo-pane memo-pane--right">
+      <div class="memo-pane-mobile-bar">
+        <span>{{ editing ? 'メモを編集' : 'メモ詳細' }}</span>
+        <button type="button" class="chip-button" @click="rightOpen = false">✕ 閉じる</button>
+      </div>
       <ConnectionMemoEditor
         v-if="editing && selectedMemo"
         ref="editorRef"

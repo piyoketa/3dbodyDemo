@@ -1461,6 +1461,77 @@ button:disabled {
   }
 }
 
+.memo-pane-mobile-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.memo-selection-bar {
+  position: absolute;
+  left: 50%;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 20px);
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(18, 25, 34, 0.9);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+}
+
+.memo-selection-bar-text {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .memo-workspace,
+  .memo-workspace--left-closed:not(.memo-workspace--right-closed),
+  .memo-workspace--right-closed:not(.memo-workspace--left-closed),
+  .memo-workspace--left-closed.memo-workspace--right-closed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .memo-pane-mobile-bar {
+    display: flex;
+  }
+
+  .memo-pane--left,
+  .memo-pane--right {
+    position: absolute;
+    inset: 0;
+    z-index: 25;
+    border: 0;
+    padding-bottom: calc(14px + env(safe-area-inset-bottom));
+  }
+
+  .memo-toolbar {
+    gap: 6px;
+    padding: 8px 10px;
+  }
+
+  .memo-legend {
+    gap: 8px;
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+}
+
 /* 左ペインは上=メモ一覧 / 下=選択中の部位。それぞれ独立スクロールにする。 */
 .memo-pane--left {
   display: flex;

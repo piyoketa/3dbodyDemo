@@ -533,9 +533,12 @@ export function createLightweightPreview(
   }
 
   async function syncConnectionDetails(): Promise<void> {
-    if (!connectionMode() || !connectionPlan) {
+    if (!connectionMode() || !connectionPlan || connectionPlan.elements.length === 0) {
       connectionLoaded = new Map()
       connectionFailures = new Map()
+      applyRenderPlan()
+      publishConnectionStatus()
+      requestRender()
       return
     }
     const loader = ensureConnectionLoader()

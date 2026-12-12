@@ -64,6 +64,7 @@ import {
 import { pushHideHistory, removeHideHistory, takeLastHide } from './lib/hideHistory'
 import type { ViewDirection } from './lib/anatomicalDirections'
 import { EXPLANATION_PRESET, type PresetStage } from './data/explanationPresets'
+import { IS_LOW_RES_ONLY } from './lib/runtimeMode'
 
 type ViewMode = 'glb' | 'obj'
 type WorkspaceMode = 'atlas' | 'memos'
@@ -863,7 +864,7 @@ function isStageActive(stageId: string): boolean {
               </button>
             </div>
           </div>
-          <div class="viewer-menu-group">
+          <div v-if="!IS_LOW_RES_ONLY" class="viewer-menu-group">
             <span class="viewer-menu-label">表示方式</span>
             <div class="mode-switch" role="group" aria-label="表示方式">
               <button
