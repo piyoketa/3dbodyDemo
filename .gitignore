@@ -28,3 +28,6 @@ dist-ssr
 
 # 配信用モデルは追跡する（*.obj の一括除外はしない）
 !public/models/*.obj
+
+# Netlify CLI local state
+.netlify
