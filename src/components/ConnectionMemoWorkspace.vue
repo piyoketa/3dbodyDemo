@@ -99,7 +99,7 @@ function isCompactViewport(): boolean {
 const leftOpen = ref(!isCompactViewport())
 const rightOpen = ref(!isCompactViewport())
 const highRes = ref(false)
-const labelsVisible = ref(!isCompactViewport())
+const labelsVisible = ref(true)
 const mobileToolsOpen = ref(false)
 const annotations = ref<PositionedAnnotation[]>([])
 const connectionStatus = ref<ConnectionViewStatus | null>(null)
