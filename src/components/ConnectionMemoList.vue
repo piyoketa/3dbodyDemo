@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { resolveMemoRelationship, type ConnectionMemo } from '../lib/connectionMemos'
 import type { BundledMemoFailure } from '../lib/connectionMemoStorage'
+import { IS_LOW_RES_ONLY } from '../lib/runtimeMode'
 
 const props = defineProps<{
   memos: ConnectionMemo[]
@@ -48,28 +49,30 @@ function dateLabel(memo: ConnectionMemo): string {
 
 <template>
   <div class="memo-list">
-    <div class="memo-list-actions">
-      <button type="button" class="action-button" @click="emit('new')">新規メモ</button>
-      <button type="button" class="chip-button" @click="emit('import-json')">JSONを開く</button>
-    </div>
-    <div class="button-row">
-      <button
-        type="button"
-        class="chip-button"
-        :disabled="!canExportSelected"
-        @click="emit('export-selected')"
-      >
-        選択中を保存
-      </button>
-      <button
-        type="button"
-        class="chip-button"
-        :disabled="memos.length === 0"
-        @click="emit('export-all')"
-      >
-        全件を保存
-      </button>
-    </div>
+    <template v-if="!IS_LOW_RES_ONLY">
+      <div class="memo-list-actions">
+        <button type="button" class="action-button" @click="emit('new')">新規メモ</button>
+        <button type="button" class="chip-button" @click="emit('import-json')">JSONを開く</button>
+      </div>
+      <div class="button-row">
+        <button
+          type="button"
+          class="chip-button"
+          :disabled="!canExportSelected"
+          @click="emit('export-selected')"
+        >
+          選択中を保存
+        </button>
+        <button
+          type="button"
+          class="chip-button"
+          :disabled="memos.length === 0"
+          @click="emit('export-all')"
+        >
+          全件を保存
+        </button>
+      </div>
+    </template>
 
     <p v-if="cacheError" class="note note--warning" role="alert">
       {{ cacheError }} 同梱メモを表示しています。復元データを破棄するまで自動保存は行いません。
@@ -118,11 +121,13 @@ function dateLabel(memo: ConnectionMemo): string {
       </li>
     </ul>
 
-    <button type="button" class="chip-button" @click="emit('reload-defaults')">
-      初期メモを読み直す
-    </button>
-    <p class="note">
-      ダウンロードは元のファイルを自動で上書きしません。保存したJSONは「JSONを開く」で取り込めます。
-    </p>
+    <template v-if="!IS_LOW_RES_ONLY">
+      <button type="button" class="chip-button" @click="emit('reload-defaults')">
+        初期メモを読み直す
+      </button>
+      <p class="note">
+        ダウンロードは元のファイルを自動で上書きしません。保存したJSONは「JSONを開く」で取り込めます。
+      </p>
+    </template>
   </div>
 </template>

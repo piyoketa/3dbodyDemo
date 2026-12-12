@@ -1472,6 +1472,19 @@ button:disabled {
   font-weight: 700;
 }
 
+.memo-modal-backdrop {
+  display: none;
+}
+
+@keyframes memo-slide-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
 .memo-mobile-only {
   display: none;
 }
@@ -1605,6 +1618,14 @@ button:disabled {
     gap: 6px;
   }
 
+  .memo-modal-backdrop {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 24;
+    background: rgba(5, 8, 12, 0.56);
+  }
+
   .memo-workspace,
   .memo-workspace--left-closed:not(.memo-workspace--right-closed),
   .memo-workspace--right-closed:not(.memo-workspace--left-closed),
@@ -1616,7 +1637,22 @@ button:disabled {
     display: flex;
   }
 
-  .memo-pane--left,
+  .memo-pane--left {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: auto;
+    z-index: 26;
+    max-height: 75dvh;
+    border: 0;
+    border-top: 1px solid var(--border);
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.5);
+    padding-bottom: calc(14px + env(safe-area-inset-bottom));
+    animation: memo-slide-up 0.22s ease-out;
+  }
+
   .memo-pane--right {
     position: absolute;
     inset: 0;

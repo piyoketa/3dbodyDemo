@@ -550,9 +550,10 @@ defineExpose({ hasUnsavedDraft, discardDraft })
       'memo-workspace--right-closed': !rightOpen,
     }"
   >
+    <div v-if="leftOpen" class="memo-modal-backdrop" @click="leftOpen = false"></div>
     <aside v-if="leftOpen" class="memo-pane memo-pane--left">
       <div class="memo-pane-mobile-bar">
-        <span>メモ一覧・選択部位</span>
+        <span>メモ一覧</span>
         <button type="button" class="chip-button" @click="leftOpen = false">✕ 閉じる</button>
       </div>
       <div class="memo-pane-scroll">
@@ -573,7 +574,7 @@ defineExpose({ hasUnsavedDraft, discardDraft })
           @discard-cache="discardCache"
         />
       </div>
-      <div class="memo-pane-scroll memo-pane-scroll--selected">
+      <div v-if="!IS_LOW_RES_ONLY" class="memo-pane-scroll memo-pane-scroll--selected">
         <ConnectionSelectedStructure :items="selectedStructures" @clear="clearConceptSelection" />
       </div>
     </aside>

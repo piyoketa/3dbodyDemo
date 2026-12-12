@@ -8,6 +8,7 @@ import {
   type MemoRelation,
 } from '../lib/connectionMemos'
 import { connectionConceptName } from '../data/connectionMemoDefaults'
+import { IS_LOW_RES_ONLY } from '../lib/runtimeMode'
 
 const props = defineProps<{
   memo: ConnectionMemo
@@ -73,7 +74,7 @@ function groupConcepts(group: MemoGroup): string[] {
         <p class="memo-eyebrow">{{ kindLabel }}</p>
         <h2>{{ memo.title }}</h2>
       </div>
-      <div class="button-row">
+      <div v-if="!IS_LOW_RES_ONLY" class="button-row">
         <button type="button" class="action-button" @click="emit('edit')">編集</button>
         <button type="button" class="chip-button" @click="emit('delete')">削除</button>
       </div>
@@ -161,8 +162,10 @@ function groupConcepts(group: MemoGroup): string[] {
         <li v-for="(pain, index) in memo.painPoints" :key="pain.id">
           <p class="memo-strong">{{ index + 1 }}. {{ pain.regionLabel }}</p>
           <p class="memo-text">{{ pain.symptom }}</p>
-          <p v-if="!pain.anchor" class="note">位置未設定（星は表示しません）</p>
-          <p v-else class="note">位置設定済み: {{ pain.anchor.elementId }}</p>
+          <template v-if="!IS_LOW_RES_ONLY">
+            <p v-if="!pain.anchor" class="note">位置未設定（星は表示しません）</p>
+            <p v-else class="note">位置設定済み: {{ pain.anchor.elementId }}</p>
+          </template>
         </li>
       </ul>
     </section>
@@ -177,7 +180,7 @@ function groupConcepts(group: MemoGroup): string[] {
       <p class="memo-text">{{ memo.provenance }}</p>
     </section>
 
-    <section v-if="warnings.length > 0" class="memo-block">
+    <section v-if="!IS_LOW_RES_ONLY && warnings.length > 0" class="memo-block">
       <h3>表示上の注意</h3>
       <ul class="memo-warnings">
         <li v-for="warning in warnings" :key="warning">{{ warning }}</li>
