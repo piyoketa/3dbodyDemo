@@ -109,7 +109,7 @@ function applySurfaceAppearance(
 }
 
 /** index が指す頂点だけの外接球。共有 position 属性でも label の範囲に絞る。 */
-function labelBoundingSphere(positions: ArrayLike<number>, index: ArrayLike<number>): THREE.Sphere {
+function labelBoundingSphere(position: THREE.BufferAttribute, index: ArrayLike<number>): THREE.Sphere {
   let minX = Number.POSITIVE_INFINITY
   let minY = Number.POSITIVE_INFINITY
   let minZ = Number.POSITIVE_INFINITY
@@ -117,10 +117,10 @@ function labelBoundingSphere(positions: ArrayLike<number>, index: ArrayLike<numb
   let maxY = Number.NEGATIVE_INFINITY
   let maxZ = Number.NEGATIVE_INFINITY
   for (let cursor = 0; cursor < index.length; cursor += 1) {
-    const offset = index[cursor] * 3
-    const x = positions[offset]
-    const y = positions[offset + 1]
-    const z = positions[offset + 2]
+    const vi = index[cursor]
+    const x = position.getX(vi)
+    const y = position.getY(vi)
+    const z = position.getZ(vi)
     if (x < minX) minX = x
     if (x > maxX) maxX = x
     if (y < minY) minY = y
@@ -188,8 +188,9 @@ export function createConnectionLayer(parent: THREE.Object3D): ConnectionLayer {
     if (available.length === 0) return
 
     // 頂点は 1 回だけ複製し、label ごとの geometry は index だけを持つ。
-    const position = new THREE.BufferAttribute(glb.position.array.slice(), 3)
-    const normal = glb.normal ? new THREE.BufferAttribute(glb.normal.array.slice(), 3) : null
+    // 量子化済み GLB (normalized=true) の正規化フラグも引き継ぐ。
+    const position = glb.position.clone()
+    const normal = glb.normal ? glb.normal.clone() : null
 
     const target =
       glb.mesh ?? (parent.getObjectByName('connection-fallback-anchor') as THREE.Object3D | null) ?? root
@@ -202,7 +203,7 @@ export function createConnectionLayer(parent: THREE.Object3D): ConnectionLayer {
       geometry.setIndex(new THREE.BufferAttribute(index.slice(), 1))
       if (!normal) geometry.computeVertexNormals()
       // position 属性は全身分を共有するため、この label の範囲だけで球を作る。
-      geometry.boundingSphere = labelBoundingSphere(position.array, index)
+      geometry.boundingSphere = labelBoundingSphere(position, index)
       geometry.computeBoundingBox()
       const surface = createSurface(geometry, MUSCLE_BASE_COLOR)
       surface.mesh.name = 'connection-fallback'
