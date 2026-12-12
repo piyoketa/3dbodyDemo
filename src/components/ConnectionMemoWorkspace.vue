@@ -99,7 +99,8 @@ function isCompactViewport(): boolean {
 const leftOpen = ref(!isCompactViewport())
 const rightOpen = ref(!isCompactViewport())
 const highRes = ref(false)
-const labelsVisible = ref(true)
+const labelsVisible = ref(!isCompactViewport())
+const mobileToolsOpen = ref(false)
 const annotations = ref<PositionedAnnotation[]>([])
 const connectionStatus = ref<ConnectionViewStatus | null>(null)
 const selectedConceptIds = ref<string[]>([])
@@ -252,12 +253,18 @@ function selectMemo(id: string): void {
 
 function toggleLeftPane(): void {
   leftOpen.value = !leftOpen.value
-  if (leftOpen.value && isCompactViewport()) rightOpen.value = false
+  if (leftOpen.value && isCompactViewport()) {
+    rightOpen.value = false
+    mobileToolsOpen.value = false
+  }
 }
 
 function toggleRightPane(): void {
   rightOpen.value = !rightOpen.value
-  if (rightOpen.value && isCompactViewport()) leftOpen.value = false
+  if (rightOpen.value && isCompactViewport()) {
+    leftOpen.value = false
+    mobileToolsOpen.value = false
+  }
 }
 
 function finishEditing(): void {
@@ -589,45 +596,63 @@ defineExpose({ hasUnsavedDraft, discardDraft })
         >
           説明
         </button>
-        <label v-if="!IS_LOW_RES_ONLY" class="memo-inline-toggle">
-          <input v-model="highRes" type="checkbox" /> 高精細モデル
-        </label>
-        <label class="memo-inline-toggle">
-          <input v-model="labelsVisible" type="checkbox" /> 部位名
-        </label>
-        <label class="memo-inline-toggle">
-          <input v-model="appearance.showTightTint" type="checkbox" /> 硬い部位の色
-        </label>
-        <label class="memo-inline-toggle">
-          <input v-model="appearance.showWeakTint" type="checkbox" /> 弱い部位の色
-        </label>
         <button
           type="button"
-          class="chip-button"
-          :disabled="!displayMemo"
-          @click="displayMemo && viewerRef?.fitConnectionElements(displayMemo.relatedConceptIds.flatMap((id) => catalog.concepts[id]?.elementIds ?? []))"
+          class="chip-button memo-mobile-only"
+          @click="viewerRef?.fitAll({ direction: 'current', animate: true })"
         >
-          関連筋へ
-        </button>
-        <button
-          type="button"
-          class="chip-button"
-          :disabled="!displayMemo"
-          @click="displayMemo && viewerRef?.setCameraPose(displayMemo.camera)"
-        >
-          保存視点
-        </button>
-        <button type="button" class="chip-button" @click="viewerRef?.fitAll({ direction: 'current', animate: true })">
           全体
         </button>
         <button
-          v-if="connectionStatus && connectionStatus.failed.length > 0"
           type="button"
-          class="chip-button"
-          @click="retryDetails"
+          class="chip-button memo-mobile-only"
+          :aria-expanded="mobileToolsOpen"
+          @click="mobileToolsOpen = !mobileToolsOpen"
         >
-          高精細を再試行
+          表示設定
         </button>
+
+        <div class="memo-toolbar-extras" :class="{ 'memo-toolbar-extras--open': mobileToolsOpen }">
+          <label v-if="!IS_LOW_RES_ONLY" class="memo-inline-toggle">
+            <input v-model="highRes" type="checkbox" /> 高精細モデル
+          </label>
+          <label class="memo-inline-toggle">
+            <input v-model="labelsVisible" type="checkbox" /> 部位名
+          </label>
+          <label class="memo-inline-toggle">
+            <input v-model="appearance.showTightTint" type="checkbox" /> 硬い部位の色
+          </label>
+          <label class="memo-inline-toggle">
+            <input v-model="appearance.showWeakTint" type="checkbox" /> 弱い部位の色
+          </label>
+          <button
+            type="button"
+            class="chip-button"
+            :disabled="!displayMemo"
+            @click="displayMemo && viewerRef?.fitConnectionElements(displayMemo.relatedConceptIds.flatMap((id) => catalog.concepts[id]?.elementIds ?? []))"
+          >
+            関連筋へ
+          </button>
+          <button
+            type="button"
+            class="chip-button"
+            :disabled="!displayMemo"
+            @click="displayMemo && viewerRef?.setCameraPose(displayMemo.camera)"
+          >
+            保存視点
+          </button>
+          <button type="button" class="chip-button memo-desktop-only" @click="viewerRef?.fitAll({ direction: 'current', animate: true })">
+            全体
+          </button>
+          <button
+            v-if="connectionStatus && connectionStatus.failed.length > 0"
+            type="button"
+            class="chip-button"
+            @click="retryDetails"
+          >
+            高精細を再試行
+          </button>
+        </div>
       </div>
 
       <div class="memo-viewer-canvas">
@@ -651,17 +676,57 @@ defineExpose({ hasUnsavedDraft, discardDraft })
           :items="annotations"
           @focus-concept="focusConcept"
         />
-        <div
-          v-if="selectedStructures.length > 0 && !leftOpen"
-          class="memo-selection-bar"
-          role="region"
-          aria-label="選択中の部位"
+        <section
+          v-if="!leftOpen && !rightOpen"
+          class="memo-mobile-sheet"
+          aria-label="関係性メモの概要"
         >
-          <span class="memo-selection-bar-text">
-            {{ selectedStructures.map((item) => item.name).join(' / ') }}
-          </span>
-          <button type="button" class="chip-button" @click="clearConceptSelection">✕</button>
-        </div>
+          <template v-if="displayMemo">
+            <div class="memo-mobile-sheet-head">
+              <h2 class="memo-mobile-sheet-title">{{ displayMemo.title }}</h2>
+              <div class="memo-mobile-sheet-legend">
+                <span class="memo-legend-item">
+                  <span class="memo-legend-swatch memo-legend-swatch--tight" aria-hidden="true"></span>
+                  硬い {{ displayMemo.tightConceptIds.length }}
+                </span>
+                <span class="memo-legend-item">
+                  <span class="memo-legend-swatch memo-legend-swatch--weak" aria-hidden="true"></span>
+                  弱い {{ displayMemo.weakConceptIds.length }}
+                </span>
+              </div>
+            </div>
+            <div v-if="selectedStructures.length > 0" class="memo-mobile-selected">
+              <span>選択中: {{ selectedStructures.map((item) => item.name).join(' / ') }}</span>
+              <button type="button" class="chip-button" @click="clearConceptSelection">✕</button>
+            </div>
+            <p v-else class="memo-mobile-sheet-summary">
+              {{ displayMemo.pathwayTitle || displayMemo.overallNote || '3D上の筋肉をタップすると部位名を確認できます' }}
+            </p>
+            <div class="memo-mobile-sheet-actions">
+              <button type="button" class="chip-button chip-button--focus" @click="toggleRightPane">
+                詳しく読む
+              </button>
+              <button type="button" class="chip-button" @click="toggleLeftPane">
+                別のメモ
+              </button>
+              <button
+                type="button"
+                class="chip-button"
+                @click="viewerRef?.fitConnectionElements(displayMemo.relatedConceptIds.flatMap((id) => catalog.concepts[id]?.elementIds ?? []))"
+              >
+                関連筋へ
+              </button>
+            </div>
+          </template>
+          <template v-else>
+            <p class="memo-mobile-sheet-summary">メモが選択されていません。</p>
+            <div class="memo-mobile-sheet-actions">
+              <button type="button" class="chip-button chip-button--focus" @click="toggleLeftPane">
+                メモを選ぶ
+              </button>
+            </div>
+          </template>
+        </section>
       </div>
 
       <div class="memo-status">
