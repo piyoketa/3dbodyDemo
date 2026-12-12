@@ -36,6 +36,7 @@ import type {
 } from './lib/createLightweightPreview'
 import {
   PREVIEW_PARTS_URL,
+  applyCatalogNames,
   parsePreviewManifest,
   type PreviewManifest,
   type PreviewPart,
@@ -70,6 +71,9 @@ type WorkspaceMode = 'atlas' | 'memos'
 const workspaceMode = ref<WorkspaceMode>('atlas')
 const memoWorkspaceRef = ref<InstanceType<typeof ConnectionMemoWorkspace> | null>(null)
 const viewMode = ref<ViewMode>('glb')
+const panelOpen = ref(false)
+const menuOpen = ref(false)
+const selectionExpanded = ref(false)
 const catalog = shallowRef<AtlasCatalog | null>(null)
 const catalogError = ref('')
 const status = ref<ViewerStatus | null>(null)
@@ -301,6 +305,38 @@ function handlePreviewStatus(next: PreviewStatus): void {
 function handlePreviewSelection(next: PreviewSelection | null): void {
   previewSelection.value = next
   previewDisplay.selectedLabel = next?.part.label ?? null
+  selectionExpanded.value = false
+}
+
+const previewParts = computed<PreviewPart[]>(() => {
+  const base = previewManifest.value?.layers.muscles.parts ?? []
+  return catalog.value ? applyCatalogNames(base, catalog.value.concepts) : base
+})
+
+const selectedPreviewPart = computed<PreviewPart | null>(() => {
+  const label = previewDisplay.selectedLabel
+  if (label === null) return null
+  return previewParts.value[label] ?? null
+})
+
+const previewFocusSet = computed(() => new Set(previewDisplay.focusLabels))
+const previewHiddenSet = computed(() => new Set(previewDisplay.hiddenLabels))
+
+const hasBottomSelection = computed(() => {
+  if (viewMode.value === 'glb') {
+    return Boolean(previewSelection.value && selectedPreviewPart.value)
+  }
+  return Boolean(selection.value || hideCandidateView.value)
+})
+
+function togglePanel(): void {
+  panelOpen.value = !panelOpen.value
+  if (panelOpen.value) menuOpen.value = false
+}
+
+function toggleMenu(): void {
+  menuOpen.value = !menuOpen.value
+  if (menuOpen.value) panelOpen.value = false
 }
 
 function selectPreviewPart(label: number | null): void {
@@ -688,23 +724,17 @@ function isStageActive(stageId: string): boolean {
 
 <template>
   <div class="app">
-    <header class="app-header">
+    <header v-if="workspaceMode === 'memos'" class="app-header">
       <div>
-        <h1>{{ workspaceMode === 'memos' ? '関係性メモ' : 'BodyParts3D 全身アトラス' }}</h1>
-        <p class="app-subtitle">
-          {{
-            workspaceMode === 'memos'
-              ? '保存した関係性メモを、筋肉の形状と説明で確認する'
-              : 'Vue 3 + Three.js による筋肉・骨格・神経の閲覧（MVP-1 / 説明用表示）'
-          }}
-        </p>
+        <h1>関係性メモ</h1>
+        <p class="app-subtitle">保存した関係性メモを、筋肉の形状と説明で確認する</p>
       </div>
       <div class="header-actions">
         <div class="mode-switch" role="group" aria-label="作業モード">
           <button
             type="button"
             class="chip-button"
-            :aria-pressed="workspaceMode === 'atlas'"
+            :aria-pressed="false"
             @click="setWorkspaceMode('atlas')"
           >
             アトラス
@@ -712,28 +742,10 @@ function isStageActive(stageId: string): boolean {
           <button
             type="button"
             class="chip-button"
-            :aria-pressed="workspaceMode === 'memos'"
+            :aria-pressed="true"
             @click="setWorkspaceMode('memos')"
           >
             関係性メモ
-          </button>
-        </div>
-        <div v-if="workspaceMode === 'atlas'" class="mode-switch" role="group" aria-label="表示方式">
-          <button
-            type="button"
-            class="chip-button"
-            :aria-pressed="viewMode === 'glb'"
-            @click="setViewMode('glb')"
-          >
-            軽量GLB（試用）
-          </button>
-          <button
-            type="button"
-            class="chip-button"
-            :aria-pressed="viewMode === 'obj'"
-            @click="setViewMode('obj')"
-          >
-            既存OBJ（全身アトラス）
           </button>
         </div>
         <a
@@ -809,9 +821,313 @@ function isStageActive(stageId: string): boolean {
             <button type="button" class="action-button" @click="resetDisplay">初期設定に戻す</button>
           </div>
         </template>
+
+        <div class="viewer-fab-bar">
+          <button
+            type="button"
+            class="fab-button"
+            :aria-expanded="panelOpen"
+            @click="togglePanel"
+          >
+            設定・検索
+          </button>
+          <button
+            type="button"
+            class="fab-button"
+            :aria-expanded="menuOpen"
+            @click="toggleMenu"
+          >
+            メニュー
+          </button>
+        </div>
+
+        <div v-if="menuOpen" class="viewer-menu-popover" role="dialog" aria-label="メニュー">
+          <div class="viewer-menu-group">
+            <span class="viewer-menu-label">作業モード</span>
+            <div class="mode-switch" role="group" aria-label="作業モード">
+              <button
+                type="button"
+                class="chip-button"
+                :aria-pressed="true"
+                @click="setWorkspaceMode('atlas'); menuOpen = false"
+              >
+                アトラス
+              </button>
+              <button
+                type="button"
+                class="chip-button"
+                :aria-pressed="false"
+                @click="setWorkspaceMode('memos'); menuOpen = false"
+              >
+                関係性メモ
+              </button>
+            </div>
+          </div>
+          <div class="viewer-menu-group">
+            <span class="viewer-menu-label">表示方式</span>
+            <div class="mode-switch" role="group" aria-label="表示方式">
+              <button
+                type="button"
+                class="chip-button"
+                :aria-pressed="viewMode === 'glb'"
+                @click="setViewMode('glb'); menuOpen = false"
+              >
+                軽量GLB（試用）
+              </button>
+              <button
+                type="button"
+                class="chip-button"
+                :aria-pressed="viewMode === 'obj'"
+                @click="setViewMode('obj'); menuOpen = false"
+              >
+                既存OBJ（全身）
+              </button>
+            </div>
+          </div>
+          <a
+            class="source-link"
+            :href="DATA_SOURCE.downloadUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            データ提供: BodyParts3D
+          </a>
+        </div>
+
+        <section
+          v-if="!panelOpen && hasBottomSelection"
+          class="selection-sheet"
+          aria-label="選択中の筋肉詳細"
+        >
+          <template v-if="viewMode === 'glb' && previewSelection && selectedPreviewPart">
+            <div class="selection-sheet-head">
+              <div class="selection-sheet-titles">
+                <h2 class="selection-sheet-title">{{ previewPartName(selectedPreviewPart) }}</h2>
+                <p class="selection-sheet-sub">{{ selectedPreviewPart.name }}</p>
+              </div>
+              <div class="selection-sheet-head-actions">
+                <button
+                  type="button"
+                  class="chip-button"
+                  :aria-expanded="selectionExpanded"
+                  @click="selectionExpanded = !selectionExpanded"
+                >
+                  {{ selectionExpanded ? '簡略' : '詳細' }}
+                </button>
+                <button
+                  type="button"
+                  class="chip-button"
+                  aria-label="選択解除"
+                  @click="selectPreviewPart(null)"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+
+            <div class="selection-sheet-meta">
+              <span class="badge">{{ previewSideLabel(selectedPreviewPart.side) }}</span>
+              <span class="badge badge--id">{{ selectedPreviewPart.id }}</span>
+              <span v-if="selectedPreviewPart.fma" class="badge badge--id">
+                {{ selectedPreviewPart.fma }}
+              </span>
+              <span v-if="previewHiddenSet.has(selectedPreviewPart.label)" class="badge">
+                非表示中
+              </span>
+            </div>
+
+            <div class="selection-sheet-actions">
+              <button
+                type="button"
+                class="chip-button"
+                @click="fitPreviewPart(selectedPreviewPart.label)"
+              >
+                対象へ寄る
+              </button>
+              <button
+                type="button"
+                class="chip-button chip-button--focus"
+                :aria-pressed="previewFocusSet.has(selectedPreviewPart.label)"
+                @click="
+                  previewFocusSet.has(selectedPreviewPart.label)
+                    ? removePreviewFocus(selectedPreviewPart.label)
+                    : addPreviewFocus(selectedPreviewPart.label)
+                "
+              >
+                {{ previewFocusSet.has(selectedPreviewPart.label) ? '注目を解除' : '注目に追加' }}
+              </button>
+              <button
+                type="button"
+                class="chip-button"
+                @click="togglePreviewHidden(selectedPreviewPart.label)"
+              >
+                {{ previewHiddenSet.has(selectedPreviewPart.label) ? '非表示を戻す' : '非表示にする' }}
+              </button>
+            </div>
+
+            <div v-if="selectionExpanded" class="selection-sheet-extra">
+              <dl class="kv">
+                <dt>三角形 / ラベル</dt>
+                <dd>
+                  {{ previewSelection.triangleCount.toLocaleString() }} / {{ selectedPreviewPart.label }}
+                </dd>
+                <dt>日本語名</dt>
+                <dd>{{ selectedPreviewPart.japaneseName ? '既存カタログと一致' : '英語名を使用' }}</dd>
+              </dl>
+              <p v-if="previewHiddenSet.has(selectedPreviewPart.label)" class="note note--warning">
+                この部位は非表示です。「非表示を戻す」で表示されます。
+              </p>
+            </div>
+          </template>
+
+          <template v-else-if="viewMode === 'obj' && selection">
+            <div class="selection-sheet-head">
+              <div class="selection-sheet-titles">
+                <h2 class="selection-sheet-title">
+                  {{ selection.concepts[0]?.japaneseName ?? selection.concepts[0]?.englishName }}
+                </h2>
+                <p class="selection-sheet-sub">{{ selection.concepts[0]?.englishName }}</p>
+              </div>
+              <div class="selection-sheet-head-actions">
+                <button
+                  type="button"
+                  class="chip-button"
+                  :aria-expanded="selectionExpanded"
+                  @click="selectionExpanded = !selectionExpanded"
+                >
+                  {{ selectionExpanded ? '簡略' : '詳細' }}
+                </button>
+                <button
+                  type="button"
+                  class="chip-button"
+                  aria-label="選択解除"
+                  @click="clearSelection"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+
+            <div class="selection-sheet-meta">
+              <span class="badge badge--id">{{ selection.elementId }}</span>
+              <span class="badge">
+                {{ selection.systemIds.map((id) => SYSTEM_LABELS[id]).join(' / ') }}
+              </span>
+            </div>
+
+            <div class="selection-sheet-actions">
+              <button
+                type="button"
+                class="chip-button chip-button--focus"
+                @click="selection.concepts[0] && toggleFocus(selection.concepts[0].id)"
+              >
+                先頭を注目に追加/解除
+              </button>
+              <button
+                v-if="selectedMuscleCandidates.length === 1 && !selectedIsAmbiguous"
+                type="button"
+                class="chip-button"
+                @click="hideObjectConcept(selectedMuscleCandidates[0].id)"
+              >
+                この筋肉を隠す
+              </button>
+              <button
+                v-else-if="selectedMuscleCandidates.length > 1 || selectedIsAmbiguous"
+                type="button"
+                class="chip-button"
+                @click="selectionExpanded = true"
+              >
+                隠す候補を選ぶ
+              </button>
+            </div>
+
+            <div v-if="selectionExpanded" class="selection-sheet-extra">
+              <dl class="kv">
+                <dt>頂点 / 三角形</dt>
+                <dd>
+                  {{ selection.vertexCount.toLocaleString() }} /
+                  {{ selection.triangleCount.toLocaleString() }}
+                </dd>
+              </dl>
+              <ul class="selection-concepts">
+                <li v-for="concept in selection.concepts" :key="concept.id">
+                  <span class="selection-en">{{ concept.englishName }}</span>
+                  <span class="badge badge--id">{{ concept.id }}</span>
+                </li>
+              </ul>
+              <template v-if="selectedMuscleCandidates.length > 1 || selectedIsAmbiguous">
+                <p class="note note--warning">
+                  筋肉概念が複数、または左右を断定できないため、隠す概念を選んでください。
+                </p>
+                <ul class="concept-list">
+                  <li
+                    v-for="concept in selectedMuscleCandidates"
+                    :key="concept.id"
+                    class="concept-row"
+                  >
+                    <span class="concept-name">{{ conceptName(concept) }}</span>
+                    <div class="concept-actions">
+                      <span class="badge">{{ SIDE_LABELS[concept.side] }}</span>
+                      <button
+                        type="button"
+                        class="chip-button"
+                        @click="hideObjectConcept(concept.id)"
+                      >
+                        隠す
+                      </button>
+                    </div>
+                  </li>
+                </ul>
+              </template>
+            </div>
+          </template>
+
+          <template v-else-if="viewMode === 'obj' && hideCandidateView">
+            <div class="selection-sheet-head">
+              <div class="selection-sheet-titles">
+                <h2 class="selection-sheet-title">隠す筋肉の候補</h2>
+                <p class="selection-sheet-sub">ELEMENT {{ hideCandidateView.elementId }}</p>
+              </div>
+              <button
+                type="button"
+                class="chip-button"
+                aria-label="閉じる"
+                @click="hideCandidate = null"
+              >
+                ✕
+              </button>
+            </div>
+            <div class="selection-sheet-extra">
+              <ul class="concept-list">
+                <li
+                  v-for="item in hideCandidateView.candidates"
+                  :key="item.concept.id"
+                  class="concept-row"
+                >
+                  <span class="concept-name">{{ item.name }}</span>
+                  <div class="concept-actions">
+                    <span class="badge">{{ item.side }}</span>
+                    <button
+                      type="button"
+                      class="chip-button"
+                      @click="hideObjectConcept(item.concept.id)"
+                    >
+                      この概念を隠す
+                    </button>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </template>
+        </section>
       </section>
 
-      <aside class="panel">
+      <div v-if="panelOpen" class="panel-backdrop" @click="panelOpen = false"></div>
+      <aside v-if="panelOpen" class="panel panel--drawer" aria-label="設定と検索パネル">
+        <div class="panel-drawer-header">
+          <span class="panel-drawer-title">設定・部位検索</span>
+          <button type="button" class="chip-button" @click="panelOpen = false">✕ 閉じる</button>
+        </div>
         <LightweightPanel
           v-if="viewMode === 'glb' && previewManifest"
           :manifest="previewManifest"

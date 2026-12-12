@@ -21,6 +21,7 @@ html,
 body,
 #app {
   height: 100%;
+  height: 100dvh;
   margin: 0;
 }
 
@@ -71,10 +72,11 @@ a {
 }
 
 .app-main {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 440px;
+  position: relative;
+  display: block;
   flex: 1;
   min-height: 0;
+  overflow: hidden;
 }
 
 .header-actions {
@@ -91,6 +93,8 @@ a {
 
 .viewer-pane {
   position: relative;
+  width: 100%;
+  height: 100%;
   min-height: 0;
   background: #11161d;
 }
@@ -147,8 +151,9 @@ a {
 .viewer-toast {
   position: absolute;
   left: 50%;
-  bottom: 16px;
+  top: 56px;
   transform: translateX(-50%);
+  z-index: 25;
   margin: 0;
   padding: 8px 14px;
   max-width: calc(100% - 24px);
@@ -157,6 +162,169 @@ a {
   background: rgba(30, 24, 10, 0.94);
   color: #ffe3a3;
   font-size: 12px;
+  pointer-events: none;
+}
+
+.viewer-fab-bar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 20;
+  display: flex;
+  gap: 8px;
+}
+
+.fab-button {
+  appearance: none;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: rgba(18, 25, 34, 0.84);
+  backdrop-filter: blur(8px);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 14px;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+.fab-button[aria-expanded='true'] {
+  border-color: var(--accent);
+  background: rgba(34, 58, 88, 0.92);
+}
+
+.viewer-menu-popover {
+  position: absolute;
+  top: 54px;
+  right: 12px;
+  z-index: 22;
+  width: min(300px, calc(100% - 24px));
+  padding: 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: rgba(18, 25, 34, 0.96);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.viewer-menu-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.viewer-menu-label {
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.05em;
+}
+
+.selection-sheet {
+  position: absolute;
+  left: 50%;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 20;
+  width: min(640px, calc(100% - 20px));
+  max-height: 44dvh;
+  overflow-y: auto;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: rgba(18, 25, 34, 0.92);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.selection-sheet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.selection-sheet-titles {
+  min-width: 0;
+}
+
+.selection-sheet-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.selection-sheet-sub {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.selection-sheet-head-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.selection-sheet-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.selection-sheet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.selection-sheet-extra {
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.panel-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 28;
+  background: rgba(5, 8, 12, 0.56);
+}
+
+.panel--drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  width: min(420px, 100%);
+  box-shadow: -8px 0 28px rgba(0, 0, 0, 0.45);
+}
+
+.panel-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.panel-drawer-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
 }
 
 .panel {
@@ -634,18 +802,17 @@ button:disabled {
 }
 
 @media (max-width: 900px) {
-  .app-main {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(320px, 56vh) minmax(0, 1fr);
-  }
-
-  .viewer-pane {
-    min-height: 320px;
-  }
-
-  .panel {
+  .panel--drawer {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    max-height: 82dvh;
     border-left: 0;
     border-top: 1px solid var(--border);
+    border-radius: 14px 14px 0 0;
+    padding-bottom: calc(14px + env(safe-area-inset-bottom));
   }
 }
 
