@@ -26,8 +26,10 @@ dist-ssr
 # 公式配布アーカイブ・展開データ・対応表（大きいためGit管理外）
 /data/raw/
 
-# 配信用モデルは追跡する（*.obj の一括除外はしない）
-!public/models/*.obj
+# 高解像度モデル（ローカル開発専用・Git管理外）
+/public/models/atlas/
+/public/models/z-anatomy/
+/public/models/sample.obj
 
 # Netlify CLI local state
 .netlify
